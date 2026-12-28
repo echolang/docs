@@ -259,6 +259,8 @@ struct Gate
 - **An operator** has one global symbol and one entry in one precedence table, whichever module declares it.
   See [Operators](/language/operators).
 - **An interface requirement** *is* the interface's surface. It is what an implementor promises to answer.
+- **A law in a type's body** is reached through that type. A law at file scope takes a modifier like a
+  function does, since a proof in another module names it. See [Laws](/language/laws#filing).
 - **Anything inside a body.** A `struct` or `function` written in a block is reachable from that block and
   nowhere else already.
 

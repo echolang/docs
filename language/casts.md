@@ -130,7 +130,7 @@ A `const T&` operand still finds a `const function` conversion. That is the same
 program stops. `$s as Other?` is the same check with absence instead of a stop. Implicit
 `Other $o = $s` is still refused. [Interfaces](/language/interfaces) has the cut.
 
-**A pointer to a pointer.** `$p as ptr<uint8>` reinterprets the address. `ptr<uint8>($p:$)` is the same conversion written the other way around. No `unsafe` required: computing another address promises nothing. Turning one of those into a `T&` is a different operation and it does need `unsafe`. [Pointers](/memory/pointers) and [Unsafe](/memory/unsafe) have that split.
+**A pointer to a pointer.** `$p as ptr<uint8>` reinterprets the address. `ptr<uint8>($p:$)` is the same conversion written the other way around. A writable pointer to one type's storage as another's, or a `ptr<const T>` as a `ptr<T>`, needs `unsafe`: a write through the result reaches past what the storage's type promises, a type's invariant or a `const` value. A cast to a `const` pointee is free, nothing being written through it, and so is a borrow widening to a pointer of the same pointee. Turning a pointer into a `T&` is the other `unsafe` operation. [Pointers](/memory/pointers) and [Unsafe](/memory/unsafe) have that split.
 
 **A pointer and a C function pointer.** `$p:$ as extern function<int32()>` is a one-word reinterpret, and so is `&name as ptr<uint8>`. That *does* need `unsafe`. A C function pointer is a trusted typed callable: calling through it is the signature you wrote. Write `$p:$` for the same reason the pointer-to-pointer form does: a plain `$p` would load through. `&name` is still the only *safe* producer. [C interop](/projects/c-interop) is why a loader needs the marked one.
 

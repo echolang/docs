@@ -26,6 +26,28 @@ ptr<int32> $p = &$symbol;
 echo $p;        // 7
 ```
 
+A `T&` is already an address. `&$data` on a `const Gate&` is the struct, not a pointer to the
+borrow slot. The borrow was const, so the pointer is too:
+
+```echo
+struct Gate
+{
+    int32 $chevrons;
+}
+
+function destination(const Gate& $data) : int32
+{
+    ptr<const Gate> $p = &$data;
+    return $p->chevrons;
+}
+
+Gate $abydos = Gate(7);
+echo destination($abydos);      // 7
+```
+
+`ptr<T>` is a slot. `&$buf` on `ptr<uint8> $buf` is `ptr<ptr<uint8>>`. `:$` peels a pointer you
+hold; `&` of a borrow names the object.
+
 Here is the one place in the language where whitespace changes meaning. `&` glued to a name is address-of.
 `&` with a space after it is the bitwise and:
 
@@ -213,10 +235,9 @@ echo $ints:$[0];    // 1
 mem::free($ints);
 ```
 
-No `unsafe` required, and that placement is deliberate rather than an oversight. Computing another address
-promises nothing: every access through a `ptr<T>` is treated as though it could touch anything, so the
-optimizer stays out of your way. The word is owed by whoever turns one of these into a `T&`, which is
-[Unsafe](/memory/unsafe).
+Both pointees are only their bytes, so the cast is free. Dropping `const`, or writing a type that
+promised more than its bytes, needs `unsafe`. Turning a raw address into a `T&` is the other
+promise. [Unsafe](/memory/unsafe) has both.
 
 A borrow widens to a nullable pointer for free, since that only discards a guarantee:
 
@@ -421,8 +442,9 @@ ptr<int32> $p = skip(Body(&$n));
 echo $p;                    // 7
 ```
 
-What the compiler will not catch is a pointer that outlives its target through a variable, or one you stashed
-in a struct. Those are yours to keep straight.
+What the compiler will not catch is a pointer that outlives its target through a variable, or one
+you stashed in a struct. Those are yours to keep straight. A `T&` of an element is the same: after
+`Row& $first = $rows[0]`, moving the array does not stop you reading `$first`.
 
 ## Growth
 

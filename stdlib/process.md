@@ -266,5 +266,6 @@ inside somebody else's process.
 
 - [Input and Output](/stdlib/io/) for the streams, and [Readers and writers](/stdlib/io/buffering)
   for the pipe ends
-- [Environment](/stdlib/env) for this process's own arguments, environment and `exit`
+- [Environment](/stdlib/env#signals) for this process's own arguments, environment, `exit`, and
+  trapping SIGINT / SIGTERM
 - [Threads](/stdlib/thread) when you want work done concurrently without a second program

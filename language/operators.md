@@ -340,6 +340,37 @@ One current gap: a generic overload of a symbol that *does* have a built-in mean
 inside the template the operands are still `T` and the compiler answers "that might be a primitive". See
 [Generics](/language/generics). The generic `<=>` is fine because nothing is built in for it.
 
+## A type's own operators are closed
+
+You can give somebody else's type an operator it doesn't have. `array<T>` has no `==`, so this is yours to
+declare:
+
+```echo
+operator (const array<int32>& $a) == (const array<int32>& $b) : bool
+{
+    return $a->count() == $b->count();
+}
+
+array<int32> $crew = [4, 5];
+echo $crew == $crew;    // 1
+```
+
+What you can't do is declare one the type's own module already has:
+
+```
+struct Foo { public int32 $v; }
+
+// error: would take over 'operator []<T>(array<T>&, usize)', which 'stdlib' declares for its own type
+operator (array<Foo>& $a)[usize $i] : Foo& { return $a->at($i); }
+```
+
+Yours names `array<Foo>` exactly, so it would be the closer match, and not just in your code. `array`
+uses its own operators in its methods, so `$a->push(...)` would run yours too.
+
+`const`, a borrow and the size of a number make no difference, so `[int32 $i]` on an array is
+refused as well. A key of another type is a new operator. In the module that declares the type you
+can specialize as you like. Anywhere else, wrap the type in one of your own.
+
 ## A word of caution
 
 Operators are global. There is no namespacing on them, so a library you depend on that declares `avg` has

@@ -50,7 +50,8 @@ either: those would slide live slots.
 ## Append is a place
 
 `$a[] = $v` and `push` do the same thing. `slot()` and `&$a[]` hand back the new element so you can
-fill it in place, and that place stays valid across later appends:
+fill it in place, and that place stays valid across later appends. Both want a
+[`plain`](/language/generics#shorthands) `T`:
 
 ```echo
 struct Cell

@@ -23,6 +23,8 @@ echoc run     [options] <sources...> [-- <program arguments>]
 echoc build   [options] -o <file> <sources...>
 echoc install [options]
 echoc test    [options] <sources...>
+echoc prove   [options] <sources...>
+echoc abi diff <old.ecoi> <new.ecoi>
 echoc clean   [options]
 echoc lsp     [options]
 echoc profile [options] <file>
@@ -34,15 +36,21 @@ echoc profile [options] <file>
 | `build` | compile and link a native executable. Needs `clang`: bundled on Windows, otherwise the one on your PATH | `--release` |
 | `install` | `build` every exe target a manifest declares, then copy each binary into `~/.echo/bin`. See [Putting one on your PATH](/projects/modules#on-your-path) | `--release` |
 | `test` | compile and run the `test` blocks, one process each, through the JIT | `--debug` |
+| `prove` | check the `law` declarations and write no program. See [Laws](/language/laws) | `--debug` |
 | `clean` | remove what a build produced. Parses no source and runs no pass | n/a |
 | `lsp` | speak the Language Server Protocol over stdin and stdout | `--debug` |
 | `profile` | read an `.ecoprof` file and print the same summary `run --profile` printed | n/a |
+| `abi diff` | list what changed between two interfaces of a framework, and exit 1 when a change breaks a program built against the old one. See [Frameworks](/projects/libraries#frameworks) | n/a |
 
 `run` is the only one that takes `--`. `clean` and `lsp` take no source files: the workspace arrives from
 the client's `initialize` request, or from `--module`. `install` takes none either, because an installed
 program needs the name a manifest gives it. `test` is the only one that compiles a `test` block
 at all: every other invocation drops one before it is parsed, `lsp` included. See
 [Testing](/projects/testing).
+
+`prove` reads a project the way `test` does and stops after checking its laws. It takes the options
+that locate and read a program, and refuses the ones that describe how one is compiled. `test --prove`
+checks the same laws before it runs anything; plain `test` skips them unread.
 
 `lsp` publishes diagnostics, hover, go-to-definition, document symbols, find-references, workspace
 symbols, signature help, completion, rename, document highlight and inlay hints. Stdout is the protocol
@@ -72,6 +80,7 @@ nothing and builds nothing.
 | `--module <manifest>` | `-m` | all | path, repeatable | | build a module from its manifest. A file or a directory holding one |
 | `--target <name>` | | compiling | name, repeatable | every program declared | which of the programs a manifest declares to build. `run` takes exactly one. On `test` it names a `#[target: test]` instead, and an unnamed one narrows nothing |
 | `--filter <spec>` | | test | tagged word, repeatable | every test | which tests to run. A bare word is a name; `group:`, `file:` and `module:` are the tags. One matching nothing is refused |
+| `--workspace` | | test | flag | off | also test every module the manifest's `#[workspace:]` lists, in one build. See [Testing](/projects/testing#several-modules-at-once) |
 | `--build-dir <dir>` | | compiling, clean | path | `ecobuild` beside the manifest | where build artifacts are written. Outranks `#[build_dir:]` |
 | `--package-dir <dir>` | | compiling, lsp | path | the nearest `vendor/` | directory that holds vendored packages. `#[requires: "libcurl"]` resolves to `<dir>/libcurl` |
 | `--link <requirement>` | | compiling | `<scheme>:<value>`, repeatable | | add a link requirement. Merged after the manifest's, so a declaration wins |
@@ -105,10 +114,11 @@ halves of either pair is a refusal, not a last-one-wins.
 
 | Option | Short | Commands | Value | Default | Does |
 |---|---|---|---|---|---|
-| `--target-os <name>` | | all but install | name | the host | evaluate `#[if:]` as if targeting this OS. `echoc build --target-os wasi` is a real cross to `wasm32-unknown-wasip1`; Darwin `build --target-os ios` is the other. `wasi` is refused on `run` and `test` |
+| `--target-os <name>` | | all but install | name | the host | evaluate `#[if:]` as if targeting this OS. `echoc build --target-os wasi` is a real cross to `wasm32-unknown-wasip1`; Darwin `build --target-os ios` is the other. `wasi` is refused on `run` and `test`; `prove` takes it to check laws where `usize` is 32 bits |
 | `--target-arch <name>` | | all but install | name | the host | the same for the architecture |
 | `--ios-device` | | build | flag | off | with `--target-os ios`, emit for a physical iPhone |
 | `--target-libc <name>` | | build | `host` or `musl` | host | `musl` links a static linux command. Needs a musl sysroot (shipped with a Linux echoc, or `MUSL_SYSROOT`). Refused off Linux, with a non-linux `--target-os`, and for a lib target |
+| `--sysroot <dir>` | | build | a directory | | the Linux root a linux build for another machine links against. Needed off Linux or for another arch; refused with `--target-libc musl` and for any other OS |
 | `--define <name>` | | all | bare name, repeatable | | declare a flag `#[if: NAME]` can test |
 | `--target-cpu <name>` | | compiling | name | a per-platform baseline | which CPU to select instructions for |
 | `--target-features <list>` | | compiling | comma list of `+f` / `-f` | empty | features to enable or disable |
@@ -126,9 +136,14 @@ The exceptions are Darwin `echoc build --target-os ios` and `echoc build --targe
 real cross-compile to the simulator SDK; `--ios-device` switches it to a physical iPhone. WASI is
 `wasm32-unknown-wasip1` on every host and needs a WASI SDK (`WASI_SDK_PATH`, `/opt/wasi-sdk`, or
 Homebrew wasi-libc). `echoc run --target-os wasi` and `echoc test --target-os wasi` are refused:
-those would pick wasi constants and execute them on the host. `echoc run --target-os ios` still
-only picks `#[if:]` arms and JITs for this machine. Other names (`linux`, `windows`, `android`)
-stay facts-only on every subcommand: there is no Linux sysroot on a Mac.
+those would pick wasi constants and execute them on the host. `echoc prove --target-os wasi` runs
+nothing, and proves each law where `usize` is 32 bits wide. `echoc run --target-os ios` still
+only picks `#[if:]` arms and JITs for this machine. Other names (`windows`, `android`) stay
+facts-only on every subcommand.
+
+`echoc build --target-os linux` off Linux, or with a `--target-arch` that is not this machine's, is a
+real cross too: `x86_64-unknown-linux-gnu` or `aarch64-unknown-linux-gnu`, linked through the lld inside
+echoc against the `--sysroot` you name. See [Linking](/projects/linking#linux-from-another-machine).
 
 `--target-os ios` also selects `family == darwin`. There is no `--target-family`.
 
@@ -149,6 +164,7 @@ refuse it. [Linking](/projects/linking) is the portable-linux chapter.
 | `--verbose` | | test | flag | off | list every test, with how long each one took |
 | `--timeout <ms>` | | test | milliseconds | none | kill a test that is still running after this many milliseconds |
 | `--report <file>` | | test | path | | write a JSON Lines result stream. A `die` or failed `assert` carries a `failure` object. The terminal listing is unchanged |
+| `--prove` | | test | flag | off | prove the laws `prove` checks before the tests run. Without it a test run skips them unread |
 
 `--verbose` replaces the per-test lines with a listing: every test under the file it is written in, its group
 and its duration, a count and a total per file, and whatever a test printed. That last part includes a
@@ -204,7 +220,7 @@ There are exactly seven short options: `-h`, `-v`, `-o`, `-m`, `-p`, `-g`, `-n`.
 | | `symbols` | the registered symbol table |
 | | `instances` | generic instances and rewired call sites |
 | | `manifest` | the named manifests as JSON, then stop. Does not resolve the graph. Cannot be combined with another `--print` |
-| | `decls` | resolved declarations as JSON, after the semantic passes. User modules only unless `--decls-all` |
+| | `decls` | resolved declarations as JSON, after the semantic passes. User modules only unless `--decls-all`. It is the whole answer: nothing is generated, linked or run after it |
 | | `tools` | the tools the project's direct dependencies offer, as JSON, then stop. What `epm run` reads. Cannot be combined with another `--print` |
 | `--explain` | `cache` | each module's key, whether its artifact is present, and on a miss which input changed. `up to date` when the whole program was |
 | | `prune` | what the JIT prune dropped. `run` and `test` only |

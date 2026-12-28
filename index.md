@@ -15,7 +15,7 @@ footer: false
 
 title: Echo Programming Language
 titleTemplate: false
-description: A language for people who want speed without the ceremony.
+description: Statically typed, natively compiled, and easy on the eyes.
 ---
 
 <EchoLanding />

@@ -42,6 +42,7 @@ const sidebar = [
       { text: 'Constants', link: '/language/constants' },
       { text: 'Attribute discovery', link: '/language/attributes-discovery' },
       { text: 'Errors and panics', link: '/language/errors-and-panics' },
+      { text: 'Laws', link: '/language/laws' },
     ],
   },
   {
@@ -144,7 +145,7 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: true,
   
-  srcExclude: ['README.md'],
+  srcExclude: ['README.md', 'PRODUCT.md', 'DESIGN.md'],
   sitemap: {
     hostname: 'https://echoc.dev/',
   },
@@ -155,7 +156,7 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/echo-logo.svg' }],
   ],
 
-  // Per-page Open Graph / Twitter tags. No og:image yet: the logo is SVG and Slack/X want a PNG.
+  // Per-page Open Graph / Twitter tags. og-image.png is a picture of the front page, 1200 x 630.
   // Homepage OG title is the short brand line, not the document title with the template suffix.
   transformHead({ pageData }) {
     const isHome = pageData.relativePath === 'index.md'
@@ -176,7 +177,11 @@ export default defineConfig({
       ['meta', { property: 'og:title', content: title }],
       ['meta', { property: 'og:description', content: description }],
       ['meta', { property: 'og:url', content: url }],
-      ['meta', { name: 'twitter:card', content: 'summary' }],
+      ['meta', { property: 'og:image', content: 'https://echoc.dev/og-image.png' }],
+      ['meta', { property: 'og:image:width', content: '1200' }],
+      ['meta', { property: 'og:image:height', content: '630' }],
+      ['meta', { property: 'og:image:alt', content: 'You can already read this language. A small web server in Echo.' }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
       ['meta', { name: 'twitter:title', content: title }],
       ['meta', { name: 'twitter:description', content: description }],
     ]
@@ -204,6 +209,7 @@ export default defineConfig({
       { text: 'Projects', link: '/projects/modules', activeMatch: '/projects/' },
       { text: 'Standard Library', link: '/stdlib/', activeMatch: '/stdlib/' },
       { text: 'Reference', link: '/reference/keywords', activeMatch: '/reference/' },
+      { text: 'Packages', link: 'https://pack.echoc.dev' },
     ],
 
     sidebar,

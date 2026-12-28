@@ -313,6 +313,10 @@ echo lighter(1, 3);     // 1
 A struct still writes `: contract::comparable<Gate>`, naming itself (there is no `Self`), even if
 it already has a `<`. Having the operator is not the opt-in. [Sorting](/collections/sorting) is the chapter.
 
+`comparable` also states two laws: nothing precedes itself, and `<` is transitive. A struct that
+opts in is checked against them by `echoc prove` and `echoc test --prove`, so a `<` written as `<=`
+fails before a single test runs. [Laws](/language/laws#laws-in-an-interface) is the chapter.
+
 `comparator<T>` is the other half, a `compare` that returns `ordering`. That is what
 `sort(by: $c)` takes when the natural order is not the one you want.
 

@@ -14,7 +14,8 @@ echo $n[2];     // 3
 ```
 
 `sort()` is **stable**: equal elements keep the order they arrived in. `sort_unstable()` is the
-faster in-place one and does not promise that.
+faster in-place one and does not promise that. It never copies an element, so it also sorts a type that
+has no copy.
 
 Here is the catch: integers cannot tell the two apart, so `sort()` on an `array<int32>` takes the
 unstable kernel and skips a merge you would never observe. A float stays on the stable path,
@@ -182,6 +183,16 @@ echo $n[0];     // -0.500000
 If your `compare` lies (it says `$a < $b` and also `$b < $a`), the result is some permutation of
 the input. Elements are not lost, not duplicated, not freed twice. A debug build may `assert`
 when it notices. A release build will not. Do not ship a comparator that cannot make up its mind.
+
+## A comparator that looks at the array
+
+A comparison gets two values, and that is all it should look at. While an `array<T>` is sorted its elements
+are out of it: ask it for its `count()` in there and you get 0. Write to it, and the program stops with "an
+array was written while it was sorted". It is [one rule for every container](/memory/ownership#code-a-container-calls).
+
+A [`slice<T>`](/collections/slices) or a [`fixed_array<T, N>`](/collections/fixed-arrays) is sorted where it
+stands and nothing watches it. Don't write to its elements from a comparator, one of them is out of its slot
+while the two of you talk.
 
 ## Next
 

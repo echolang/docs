@@ -40,7 +40,7 @@ std::fs::path $p = 'ships/daedalus.eco';
 echo $p->dirname()->string();     // ships
 echo $p->basename();              // daedalus.eco
 echo $p->stem();                  // daedalus
-echo $p->extension();             // .eco
+echo $p->extension();             // eco
 ```
 
 A leading-dot name (`.env`) has no extension. No separator at all, and `dirname` is `.`.

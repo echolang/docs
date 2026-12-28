@@ -1,17 +1,12 @@
 # Environment
 
 `std::env` is the process: what it was started with, what it inherited, where it is, and how it stops.
-Here's the catch up front: **none of this needs a platform conditional in your code**, because the
-environment block arrives as the entry point's third argument rather than through `environ`.
+None of this needs a platform conditional in your code.
 
 ```echo
 echo std::env::argc();               // 1
 echo std::env::arg(0)->empty();      // 0, argument zero is the program
 ```
-
-The platform differences that do exist, and there are a few, are handled once inside the library so your
-code never sees them. See [Conditional compilation](/projects/conditional-compilation) for how that is
-written, if you need the same trick yourself.
 
 ## Arguments
 
@@ -203,6 +198,105 @@ telling a shell what happened, not for unwinding.
 status says "this program failed". Return out of the last statement instead if you want an orderly finish
 with every destructor run. See [Errors and panics](/language/errors-and-panics).
 
+## Signals
+
+Press Ctrl-C and the terminal sends SIGINT. A service manager stopping you sends SIGTERM. Left
+alone, either one ends the process on the spot: half a file written, a socket mid-reply, nothing
+flushed. `env::signal::trap()` records the arrival instead, and your loop asks when it is ready to stop.
+
+```echo
+use std::env;
+
+guard env::signal::trap();
+
+int32 $jobs = 0;
+while (!env::signal::caught()) {
+    $jobs = $jobs + 1;
+
+    // stand-in for the Ctrl-C a user would press
+    if ($jobs == 3) {
+        guard env::signal::raise(.interrupt);
+    }
+
+    std::time::sleep(.millis(10));
+}
+
+echo "stopped cleanly after {$jobs} jobs";      // stopped cleanly after 3 jobs
+```
+
+That's the whole pattern. `env::signal::trap()` with no arguments traps `interrupt` and `terminate`. The loop
+finishes the job it is on, sees the flag, and leaves through the front door.
+
+WASI has no signals. `signal` is simply not there to name on `--target-os wasi`, so a program that
+wants one fails to compile instead of failing when it tries to install a handler.
+
+`env::signal` names five: `interrupt` (SIGINT), `terminate` (SIGTERM), `hangup` (SIGHUP), `user1`
+(SIGUSR1), `user2` (SIGUSR2). Crash signals belong to the [crash reporter](/stdlib/crash). SIGKILL
+and SIGSTOP are not on the list, because nobody can catch those.
+
+```echo
+use std::env;
+
+echo env::signal::terminate->name();       // SIGTERM
+echo env::signal::all()->count();          // 5
+
+array<env::signal> $wanted = [.interrupt];
+guard env::signal::trap($wanted);
+```
+
+The default pair is the one a server stops on. Pass an array when you want a different set.
+`[.interrupt]` installs the handler for `interrupt` only; `terminate` still has its default
+action, so it ends the process.
+
+macOS, iOS and Linux have all five. Windows has `interrupt` and `terminate`. `hangup`, `user1` and
+`user2` fail there with `signal_error::unsupported`.
+
+Nothing happens to your program when a trapped signal arrives. It is recorded, and you ask.
+`signal::caught()` is whether anything arrived that nobody has taken yet. `signal::take()` hands you
+one pending signal and clears it, or `null`. Several pending come out in table order, `interrupt`
+first. A signal that arrives twice before you look is pending once: a flag, not a queue.
+
+```echo
+use std::env;
+
+guard env::signal::trap();
+guard env::signal::raise(.terminate);
+
+echo env::signal::caught();                      // 1
+echo env::signal::caught(.interrupt);            // 0
+
+env::signal $k = guard env::signal::take();
+echo $k->name();                         // SIGTERM
+echo env::signal::caught();                      // 0
+```
+
+`signal::last()` is the most recent arrival, and taking does not clear it. `signal::reset()` forgets
+the lot; the traps stay installed.
+
+Every one of these is safe from any thread. A worker can poll `signal::caught()` while the main
+thread waits, and two threads calling `signal::take()` never both get the same arrival.
+
+A program whose main thread has nothing else to do can `signal::wait(poll:)`: it looks every poll
+interval and takes the first signal it finds. The duration is how often to look, not a timeout: the
+call waits until a signal arrives.
+
+```echo
+use std::env;
+
+guard env::signal::trap();
+guard env::signal::raise(.terminate);
+echo env::signal::wait(poll: .millis(50))->name();     // SIGTERM
+```
+
+50 to 250 milliseconds is plenty for a shutdown. A non-positive poll spins.
+
+`signal::raise($k)` sends `$k` to this thread. With a trap in place that is a recorded arrival.
+Without one it is the default action, and for all five that ends your program.
+
+There is no `on(signal, function)`. A signal can land between any two instructions, so the library
+sets a bit and you look later, in ordinary code. When the program ends, every trapped signal goes
+back to its default.
+
 ## Errors
 
 Absence is a nullable type. `var` and `home`.
@@ -211,7 +305,9 @@ A mistake in your code is an `assert`. `arg` past the end, a key that is not NUL
 
 A platform failure is a [`result`](/stdlib/result) or a [`status`](/stdlib/status). `exe()`,
 `cwd()`, and `chdir`. A missing directory, a `/proc` that is not there, a path that does not
-fit: those are conditions you recover from, so they are not a `die`.
+fit: those are conditions you recover from, so they are not a `die`. `signal::trap` and
+`signal::raise` are a `status<signal_error>`: the platform has no such signal, or the handler would
+not install.
 
 ## Surface
 
@@ -224,6 +320,15 @@ fit: those are conditions you recover from, so they are not a `die`.
 | `exe() : result<std::fs::path, ioerror>` | the path of the running image. **echoc itself under `run`** |
 | `pid() : int32` | the process id |
 | `exit(int32 $code) : void` | stops now. no destructors, no memory report |
+| `signal::trap() : status<signal_error>` | trap `interrupt` and `terminate` |
+| `signal::trap(const array<signal>&) : status<signal_error>` | trap exactly these |
+| `signal::caught() : bool` | any trapped signal arrived and is still pending |
+| `signal::caught(signal) : bool` | this one arrived and is still pending |
+| `signal::take() : signal?` | one pending signal, in table order. null when none |
+| `signal::last() : signal?` | most recent arrival. taking does not clear it |
+| `signal::wait(poll: duration) : signal` | look every `$poll` until one arrives, then take it |
+| `signal::reset() : void` | forget pending and last. traps stay installed |
+| `signal::raise(signal) : status<signal_error>` | send it to this thread |
 | `has(string::view $key) : bool` | is it set at all, empty or not |
 | `var(string::view $key) : string::view?` | its value, borrowed. null when unset |
 | `var(string::view $key, string::view $fallback) : string::view` | its value, or the fallback |
@@ -238,4 +343,6 @@ fit: those are conditions you recover from, so they are not a `die`.
 - [Filesystem](/stdlib/fs) for `path`, `/`, `readfile`.
 - [Nullability](/memory/nullability) for `guard`, `??` and what a `string::view?` is.
 - [Errors and panics](/language/errors-and-panics) for `die` and `assert`, and how `exit` differs.
+- [Processes](/stdlib/process) for sending a signal to a child with `stop`.
+- [Threads](/stdlib/thread) for the worker that polls `signal::caught()`.
 - [The echoc CLI](/projects/cli) for `--` and the difference between `run` and `build`.

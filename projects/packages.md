@@ -3,8 +3,8 @@
 Sometimes a library is already on disk next to your project. That's `#[depends:]`, and
 [Modules](/projects/modules) covers it.
 
-Sometimes it isn't. You want libcurl, it lives in a git repo, and you'd rather not clone it by
-hand. That's `#[requires:]`. **epm** is the tool that puts the sources in `vendor/`. After
+Sometimes it isn't. You want a calendar library, somebody published it, and you'd rather not clone
+it by hand. That's `#[requires:]`. **epm** is the tool that puts the sources in `vendor/`. After
 `epm install` you run `echoc` the way you always did. epm never wraps the compiler, and it never compiles
 anything: when it runs a dependency's tool, echoc does the building. A released
 `epm` arrives next to `echoc` from the [install one-liner](/guide/installation).
@@ -18,6 +18,7 @@ anything: when it runs a dependency's tool, echoc does the building. A released
 #[epm::description: "a thing that does a thing"]
 
 #[depends: "../scratch-lib"]
+#[requires: "echopack/calendar" { version: "^0.1.2" }]
 #[requires: "echolang/libcurl" { version: "^1", source: git "https://github.com/echolang/libcurl" }]
 
 #[sources: "src/*.eco"]
@@ -26,7 +27,12 @@ anything: when it runs a dependency's tool, echoc does the building. A released
 The compiler reads the **name** and nothing else. It looks in `vendor/<name>/`, and a slash in the
 name is a directory. Version, source and rev are recorded for epm and for the build fingerprint,
 then ignored by the compiler itself. epm reads both halves. One line, two readers, no fact declared
-twice. The source is a tagged locator (`git "..."`) so a later host is another tag, not a new field.
+twice.
+
+The source is optional. Leave it out and epm looks the name up in your
+[repositories](#repositories), which is what `epm add echopack/calendar` writes. Write one and it is
+a tagged locator: `git "..."` fetches that remote, `repository "acme"` asks only that repository. A
+later host is another tag, not a new field.
 
 ## Three files, three jobs
 
@@ -36,7 +42,7 @@ ever sees a directory.
 | file | says | owner | committed |
 |---|---|---|---|
 | `module.eco` | what I require: `libcurl`, `^1` | you, by hand | yes |
-| `epm.lock.json` | what that resolved to: 1.0.0, a git rev, a sha256 | epm | yes |
+| `epm.lock.json` | what that resolved to: 1.0.0, a git rev or an archive, a sha256 | epm | yes |
 | `vendor/` | the fetched sources, flat siblings | epm | no |
 
 `vendor/` is a fixed relative location, so there is no resolution table to write or keep in sync.
@@ -45,6 +51,8 @@ ever sees a directory.
 The sha256 covers the files exactly as they were committed. epm checks a package out with every git
 conversion switched off, so line-ending settings like Windows' `core.autocrlf`, a package's own
 `.gitattributes` and git-lfs never change a byte, and a lock written on one machine installs on all of them.
+A package from a repository arrives as an archive, and the sha256 is taken of what it unpacks to, the same
+hash a git checkout of that commit gets.
 
 Drop a directory into `vendor/` yourself and the compiler is happy. That's the whole of manual
 vendoring, and it works before epm exists.
@@ -125,6 +133,46 @@ An inner package can `#[depends: "../.."]` on its own repo. A `#[depends:]` that
 `vendor/<name>` is refused: what sits beside it in your `vendor/` is not part of its release. Use a
 `#[requires:]`.
 
+## Repositories
+
+Writing the git url on every line gets old, and it tells you nothing about which versions exist. A
+**repository** answers both. It is an index over HTTP: what a package is called, which versions it has,
+what each one requires, and the archive each one installs from, with its hashes. epm asks it by name:
+
+```bash
+epm add echopack/calendar               # writes #[requires: "echopack/calendar" { version: "^0.1.2" }]
+epm add echopack/calendar@^0.1          # a range of your own
+epm search calendar
+```
+
+With neither `--git` nor `--path`, `epm add` picks the newest version that is not yanked, writes `^`
+that version on a line with no source, and installs.
+
+pack, at `https://pack.echoc.dev`, is the repository every project has. A project can list its own,
+and they come first, in the order written:
+
+<!-- verify: skip -->
+```echo
+#[epm::repository: { name: "acme", url: "https://packages.acme.dev" }]
+
+#[requires: "echopack/calendar" { version: "^0.1.2" }]                      // the first repository that knows it
+#[requires: "acme/billing" { version: "^2.0", source: repository "acme" }]  // only acme
+```
+
+**A name lives in one place.** The first repository that knows a name answers for it, and the ones after
+it are never asked. A public package called `acme/billing` cannot sneak in ahead of your private one. A
+repository that answers "not here" passes the question on. One that cannot answer at all stops the
+install: it might be the one that owns the name.
+
+Only the root module's repositories count. A dependency's `#[epm::repository:]` is ignored, so what
+gets installed is decided in one file you can read. `#[epm::repository: { name: "pack", disabled: true }]`
+turns pack off, and a `pack` entry with a `url` moves it. For a pack running on your own machine,
+`EPM_PACK_URL` replaces its address without touching the manifest.
+
+The lock keeps the archive's url and hashes, so `epm install` from a lock downloads that one file.
+A yanked version stays listed. A new resolve never picks it; a lock that already holds it still
+installs it.
+
 ## What epm writes
 
 epm reads a manifest through `echoc -p manifest`, so the grammar has one implementation. The lock is
@@ -139,16 +187,16 @@ echoc build -p manifest -m module.eco
 That's an answer, not a dump. It does not resolve the graph, so it works before anything is
 vendored. Combined with another `-p` value it is refused.
 
-License, description, repository, a private registry, the compiler the package needs, anything a
-future tool invents: those are `#[epm::...]`. The compiler does not own those names and does not
+License, description, the repositories to look names up in, the compiler the package needs, anything
+a future tool invents: those are `#[epm::...]`. The compiler does not own those names and does not
 grow a keyword when epm grows a field.
 
 <!-- verify: skip -->
 ```echo
 #[epm::echoc: ">=0.14.0"]
 #[epm::license: "MIT"]
-#[epm::repository: "github.com/me/myapp"]
-#[epm::registry: "https://github.com/echolang/epm-index"]
+#[epm::description: "a thing that does a thing"]
+#[epm::repository: { name: "acme", url: "https://packages.acme.dev" }]
 ```
 
 `#[license: "MIT"]` with no namespace is an unknown manifest attribute. That's the point.
@@ -200,5 +248,12 @@ versions of one package cannot sit side by side. There is no mangling escape hat
 Semver ranges that cannot agree on one version are therefore a routine outcome. Who asked for what,
 and what would unblock it, is epm's job, not the compiler's.
 
-See [the list](/reference/limitations) for what is still missing: a registry in v1, workspaces, two
-versions living side by side.
+## One vendor directory for a workspace
+
+A manifest with `#[workspace:]` lists the modules developed with it. `epm install` at that manifest
+installs what every member requires, test scopes included, into its one `vendor/` and one lockfile. A
+member without a `vendor/` of its own resolves its packages there, so `cd modules/auth && echoc test`
+works without a second install. [Testing](/projects/testing#several-modules-at-once) has the run that
+uses it.
+
+See [the list](/reference/limitations) for what is still missing: two versions living side by side.

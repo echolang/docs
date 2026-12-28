@@ -61,8 +61,10 @@ That's the same shorthand
 [static functions](/language/structs#leading-dot) use, and the same
 machinery underneath. A case is not a special kind of thing, which is a theme here.
 
-`==` and `!=` compare which case a value is holding, because that's all an enum's identity ever is. Nobody
-declares that operator and nobody can write one that disagrees.
+If there is no payload, `==` and `!=` are which case you are holding. That meaning is built in,
+and you cannot declare one that disagrees. A payload enum is a different story: comparing tags
+alone would ignore the data, so there is no built-in `==`. Write the one you mean, or
+[`match`](#match).
 
 ## Backing values
 
@@ -164,7 +166,7 @@ inputs are different facts. `?? .unknown` is the caller's policy, not something 
 `map` is not a reserved word. `map<K, V>` is still the stdlib type. A second map is a second named
 view: `map ancient : int32 { ... }` mints `$glyph->ancient()` and `Glyph::from(ancient: $raw)`. The
 unnamed integer backing, if there is one, still synthesizes unlabelled `from($raw)` and `value()`.
-They do not clash.
+They do not clash, unless you name a map `value`: that name is taken, and `echoc` says so.
 
 A listed case appears once. Every right-hand side is a compile-time integer, or a payload-free enum
 case. Two cases cannot share a code: the reverse would not be a function. There is no `else` to
@@ -394,6 +396,9 @@ times length; `mem::size` shows it.
 
 A cycle through an inline case will not compile. `indirect` is the spelling that breaks the cycle.
 
+One case has to end it, though. Where every case needs another `Node` first, nobody can ever build one, and
+the declaration is an error that says so. Add a case that needs none, or hold a `Node?`.
+
 ## match
 
 `match` is an expression, so its arms produce a value:
@@ -566,6 +571,10 @@ function is_blank(Message $m) : bool
 echo is_blank(.text("chevron seven locked"));    // 0
 echo is_blank(.empty());                         // 1
 ```
+
+It is a borrow like any other, with the same catch: if a call in the arm replaces the enum through some other
+way to it, a handle or an element of a list, the name points at what is gone. Copy the payload first
+(`string $kept = $body;`) when you cannot rule that out.
 
 Methods work on the binding, because a borrow is what a receiver wants anyway. Assign it somewhere that
 outlives the arm and it copies, exactly as reading any other borrow does.
@@ -761,6 +770,16 @@ The payload slots are still ordinary properties as far as the rest of the compil
 what keeps copy, drop, `match` and debug info from growing an arm per case. The overlay is the lowering.
 
 The layout is otherwise unspecified. Don't `mem::bit_cast` an enum and expect a stable shape.
+
+A variable you declare without a value holds zeroes, and for an enum that means the case whose integer is 0,
+which is the first one unless you numbered them. An enum with no case at 0 has no such value, so
+[reading one before you assign it](/language/variables#declaring-without-a-value) is an error. The same
+goes for one whose case at 0 is `indirect`: its payload lives in a cell of its own, and zeroes hold none.
+
+That is a promise the compiler keeps for the values it makes. Bytes you turn into an enum yourself are your
+promise: a slot read through a `ptr<T>`, a value C hands you, and, inside `unsafe`, `mem::assume_bits` and memory
+you `assume_filled()` in an array. If they name no case, a `match` on them goes wherever it goes. Read the integer and ask
+[`from`](#backing-values) instead.
 
 ## Next
 

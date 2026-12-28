@@ -52,7 +52,7 @@ in a string literal.
 ```
 
 `name` is the linker name (`-l`). `runtime: process` is for a library whose symbols are already in the
-running process — glibc folded pthread into libc; Darwin's is libSystem — so `echoc run` must not try to
+running process (glibc folded pthread into libc; Darwin's is libSystem), so `echoc run` must not try to
 open a file that is a linker script or is absent. `file` is the exact shared-object name when you know the
 SONAME and the unversioned `libssl.so` is the wrong thing to open. `linkage: static` seats an archive on
 `echoc build` and refuses `echoc run`, because there is nothing to `dlopen`.
@@ -146,20 +146,18 @@ with no manifest-specific syntax.
 
 ## `run`
 
-`echoc run` has no linker. The JIT resolves symbols out of the running process and `dlopen`s what it needs
-first, so `lib` and `search` and `framework` all work under `run` exactly as they do under `build`:
+`echoc run` has no linker. The JIT resolves symbols out of the running process and `dlopen`s what
+it needs first, so `lib`, `search`, and `framework` still work:
 
 ```bash
 echoc run --link search:../vendor
 ```
 
-```
-16
-```
+The catch is that it has to open a **loadable** file: a real shared object, not the linker name. If
+`libfoo.so` is a GNU ld script and `libfoo.so.1` sits next to it, `run` opens the latter.
+`runtime: process` skips the open altogether. Those symbols are already in the process.
 
-`echoc run` looks for a **loadable** file: a real shared object, not the linker name. If `libfoo.so` is a
-GNU ld script and `libfoo.so.1` sits next to it, `run` opens the latter. `runtime: process` skips the open
-altogether. `linkage: static` and an `object` cannot be opened at all:
+`linkage: static` and an `object` cannot be opened at all:
 
 ```
 [error] Cannot Run This Program
@@ -167,8 +165,11 @@ altogether. `linkage: static` and an `object` cannot be opened at all:
   'object "/tmp/extra.o"' cannot be loaded by 'echoc run': the JIT resolves symbols out of the running process and an object file is not something it can open. Use 'echoc build' for this program, or ship the object as a library.
 ```
 
-This is the concrete reason link requirements are typed rather than a string of flags passed through to the
-linker. A `-lpalette` passthrough can be linked and can never be `dlopen`ed, and `-framework OpenGL` is two
+`echoc test` is a different path. It links a runner the same way `build` does, so an archive and an
+object file are fine there.
+
+This is why link requirements are typed rather than a string of flags passed through to the linker.
+A `-lpalette` passthrough can be linked and can never be `dlopen`ed, and `-framework OpenGL` is two
 argv words meaning one thing. A passthrough design does not make `run` inelegant, it makes it
 unimplementable.
 
@@ -220,6 +221,28 @@ is not a sysroot is refused rather than ignored.
 
 The stdlib still tries newer file, copy, hash, and process calls once and keeps the old path if
 the kernel does not have them. That is independent of which libc you linked.
+
+## Linux from another machine
+
+A Linux program built on a Mac, or an arm64 one built on an x86_64 box, needs that Linux's libc to
+link against. Point echoc at a copy of it:
+
+```bash
+echoc build --target-os linux --target-arch arm64 --sysroot ~/roots/debian-arm64 -o app
+```
+
+The sysroot is a Linux root, or the part of one a link reads:
+
+- `usr/include`, with the kernel headers' targets under `usr/lib/linux` if they are links
+- `usr/lib/<arch>-linux-gnu`, with the libc, `crt1.o` and `crti.o`
+- `usr/lib/gcc/<arch>-linux-gnu/<version>`, for `crtbegin`
+- the dynamic loader, `usr/lib/ld-linux-aarch64.so.1` on arm64
+
+A Debian or Ubuntu root with `gcc` and `libc6-dev` installed has all of it. `#[cc:]` sources compile
+against its headers, and `#[link: lib "util"]` finds `libutil` in its library directories.
+
+You do not need an ELF linker on the Mac. echoc carries lld and links through it. x86_64 and arm64
+are the two arches. `run` and `test` still run on this machine, so they take no `--sysroot`.
 
 ## What is not here yet
 

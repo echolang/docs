@@ -1,0 +1,13 @@
+use std::thread;
+
+function sum(int64 $from, int64 $to) : int64
+{
+    int64 $total = 0;
+    for (int64 $n = $from; $n < $to; $n++) { $total = $total + $n; }
+    return $total;
+}
+
+$low = guard thread::spawn(() : int64 => sum(0, 50000000));
+$high = guard thread::spawn(() : int64 => sum(50000000, 100000000));
+
+echo $low->wait() + $high->wait();

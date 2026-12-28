@@ -13,7 +13,7 @@ function double(int32 $n) : int32
 echo double(21);        // 42
 ```
 
-Twenty names in total: ten on a declaration, ten that only mean something in a `module.eco`
+Twenty-six names in total: thirteen on a declaration, thirteen that only mean something in a `module.eco`
 manifest. A namespaced name (`#[web::js_name:]`, `#[epm::license:]`) is not on that list. echoc
 carries it on the declaration and ignores it during codegen. `echoc::` is reserved for the compiler
 and its standard library. The four conditional directives look like attributes and are not on that
@@ -68,7 +68,7 @@ scheme with two libraries rather than two schemes.
 
 ## Declaration attributes
 
-Ten names (`wasm` has two forms):
+Thirteen names (`wasm` has two forms):
 
 | Attribute | Value | What it does |
 |---|---|---|
@@ -78,6 +78,9 @@ Ten names (`wasm` has two forms):
 | `#[implicit]` | none | on a method, declares that its owner converts to the method's return type at an argument position. on a static of the destination, declares the reverse: a type the library does not own converts *to* this one |
 | `#[unique]` | none | on a struct, says exactly one value may name this storage. The type is moved, never copied |
 | `#[atomic]` | none | on a class, says the reference count is an atomic RMW, so a handle may be retained and released on more than one thread. The contents are not covered |
+| `#[frozen]` | none | on a struct, a class or an enum, promises its layout to every program built against it. A framework then may not change it, and a program linking the framework bakes it in. See [Frameworks](/projects/libraries#what-a-later-framework-may-change) |
+| `#[available: "0.4"]` | a version | on a framework's function or type, the framework version that added it. A type's constructors and methods are that version's too. A program that runs on an older one calls them only inside `if (std::framework::available(...))` |
+| `#[spi]` | none | on a framework's function or type, says it is the framework's system interface: only code built from the framework's source may name it. See [Frameworks](/projects/libraries#frameworks) |
 | `#[group: "..."]` | string | on a `test`, names the group a test run can select on |
 | `#[tests: expects death]` | tagged name | on a `test`, inverts the pass condition: the child must exit non-zero |
 | `#[export]` / `#[export: "name"]` | none, or a string | this function's symbol is `name` (default: its own unqualified name), unmangled, C ABI. on wasm it is also in the module's export section |
@@ -365,8 +368,8 @@ function, it does not attach to that function. The payload is closed: `memory`.
 
 ### `echoc::`
 
-The standard library talks to the compiler through three names a program cannot write:
-`#[echoc::core: array]`, `#[echoc::builtin: size_of]`, `#[echoc::intrinsic: "llvm.sin"]`. They bind
+The standard library talks to the compiler through names a program cannot write, such as
+`#[echoc::core: array]`, `#[echoc::builtin: size_of]` and `#[echoc::intrinsic: "llvm.sin"]`. They bind
 a type the compiler has to name, mark a function the compiler answers at the call site, or lower a
 bodyless declaration to an LLVM intrinsic. You will see them in `stdlib/`. Writing one in your own
 file is a reserved-namespace error. `--no-stdlib` is the escape, because then those names have to
@@ -377,7 +380,7 @@ story; [Functions](/language/functions) has the rest.
 
 ## Manifest attributes
 
-Ten names, legal in a `module.eco` and refused in a source file. [Modules](/projects/modules) is the chapter;
+Thirteen names, legal in a `module.eco` and refused in a source file. [Modules](/projects/modules) is the chapter;
 this is the value shapes.
 
 | Attribute | Value | Repeats | Notes |
@@ -386,15 +389,18 @@ this is the value shapes.
 | `#[version: "0.1.0"]` | string | no | recorded, folded into the build fingerprint, resolves against nothing |
 | `#[sources: "src/*.eco"]` | string or list | yes | relative to the manifest. A pattern matching nothing is an error |
 | `#[depends: ...]` | string, `path "..."`, `git { }`, or a list | yes | a path to a manifest that is already on disk |
-| `#[requires: "name" { }]` | string-tagged record, or a list | yes | a package. Fields: `version` and `source` required, `rev` optional. `source` is a tagged locator (`git "..."`). Resolves to `vendor/<name>`; `name` may be `echolang/libcurl`. See [Packages](/projects/packages) |
-| `#[target: <tag> { }]` | tagged record, a bare tag, or a list | yes | tags: `exe`, `test`, `lib`. An `exe` wants `name` and `entry`, both required, and `entry` must be one of this module's own `sources`. `public: true` offers it as a tool, `install: true` marks it for `echoc install`. A `test` takes `name`, `groups` and `files`, all optional, and is refused for writing an `entry`; `#[target: test]` on its own is the whole selection. A `lib` wants `name` and refuses `entry`; on the host that is a `.dylib` / `.so` / `.dll`, on wasi a reactor |
+| `#[requires: "name" { }]` | string-tagged record, or a list | yes | a package. Fields: `version` required, `source` optional, `rev` optional. Leave `source` out and epm looks the name up in your repositories. Write one and it is a tagged locator (`git "..."`). Resolves to `vendor/<name>`; `name` may be `echolang/libcurl`. See [Packages](/projects/packages) |
+| `#[target: <tag> { }]` | tagged record, a bare tag, or a list | yes | tags: `exe`, `test`, `lib`, `framework`. An `exe` wants `name` and `entry`, both required, and `entry` must be one of this module's own `sources`. `public: true` offers it as a tool, `install: true` marks it for `echoc install`. A `test` takes `name`, `groups` and `files`, all optional, and is refused for writing an `entry`; `#[target: test]` on its own is the whole selection. A `lib` wants `name` and refuses `entry`; on the host that is a `.dylib` / `.so` / `.dll`, on wasi a reactor. A `framework` wants `name` and `abi` (1 or more) and takes an absolute `install_dir`, the rpath of the programs linking it |
 | `#[link: <tag> "..."]` | tagged | yes | tags: `lib`, `framework`, `search`, `object` |
 | `#[cc: <tag> ...]` | tagged | yes | tags: `sources`, `include`, `define`, `flag` |
 | `#[build_dir: "target"]` | string | no | where artifacts go. Refused if it names the manifest's own directory or an ancestor |
 | `#[hook: before_build { run: ... }]` | tagged record | yes | a dependency's tool to run before the build. See [Tools and hooks](/projects/tools) |
+| `#[proofs: "certificates"]` | string | no | where certificates offered to the law checker are read from, instead of `proofs/`. Refused if it leaves the module's directory. See [Laws](/language/laws#echoc-prove) |
+| `#[interface: "libwidgets.so.1"]` | string | no | this module is a framework's interface, written by the framework's build: the image named, beside the manifest, defines its functions. A program depending on it links the image. Refused if it leaves the module's directory. See [Frameworks](/projects/libraries#frameworks) |
+| `#[workspace: ["modules/*"]]` | string or a list | no | directories of the modules tested together with this one, each holding a `module.eco`. Read by `echoc test --workspace` and by epm. See [Testing](/projects/testing#several-modules-at-once) |
 
-Declaring one of the three no-repeat attributes twice gets you `'module' is declared twice.` and the same
-sentence for `version` and `build_dir`.
+Declaring one of the four no-repeat attributes twice gets you `'module' is declared twice.` and the same
+sentence for `version`, `build_dir` and `proofs`.
 
 ### Target scopes
 
@@ -489,7 +495,7 @@ A bare `builtin` is that same unknown, with a note that it belongs to the standa
 A manifest says it differently, because its list is different:
 
 ```
-module.eco:4: unknown manifest attribute 'source', expected one of: module, version, depends, sources, target, link, cc, build_dir, requires, hook
+module.eco:4: unknown manifest attribute 'source', expected one of: module, version, depends, sources, target, link, cc, build_dir, requires, hook, workspace, proofs, interface
 ```
 
 ## Wrong shape

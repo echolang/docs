@@ -56,6 +56,13 @@ function of(const sku& $k) : uint64
 }
 ```
 
+Both run in the middle of a lookup, and so does the copy of a key that goes in. None of the three may write to the map
+that asked. A destructor may, it runs once everything stands.
+
+A value's copy constructor may write other maps, but not the one being copied (`$b = $a`, `clone`, `extend`). Where it
+does, the program stops with "a map was written while it was copied". It is
+[one rule for every container](/memory/ownership#code-a-container-calls).
+
 **That's two files, and the second one is a real cost rather than a style note.** A namespace is a
 file-level statement, so a `namespace hash;` file cannot also hold the `struct sku` it is about, or the
 program using it. A single-file program cannot extend the hash set at all.
@@ -143,6 +150,9 @@ echo $m->remove('b');   // 0
 echo $m->take('a');     // 1
 echo $m->count();       // 0
 ```
+
+Writing `$m[$key] = $value` over an entry ends the old value once the new one is in, and `$key` may well be read out of
+the same map. [Ownership](/memory/ownership#field-writes) has the steps.
 
 `keys()` and `values()` both build an `array` and line up index for index, in whatever order the map is
 currently in:

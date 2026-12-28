@@ -1,0 +1,7 @@
+$guests = ['Grace', 'Ada', 'Linus'];
+$guests[] = 'Margaret';
+$guests->sort();
+
+foreach ($guests as $seat => const &$name) {
+    echo "{$seat + 1}. {$name:<10} {$name->count()} letters";
+}

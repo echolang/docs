@@ -1,0 +1,3 @@
+law next_is_greater(int32 $a)
+    where $a < std::math::MAX_INT32
+    => $a < $a + 1;

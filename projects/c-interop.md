@@ -238,7 +238,11 @@ byte at the other end.
 extern struct Handle;
 
 ptr<uint8> $raw = null;
-ptr<Handle> $h = $raw:$ as ptr<Handle>;
+ptr<Handle> $h = null;
+
+unsafe {
+    $h:$ = $raw:$ as ptr<Handle>;
+}
 echo ($h == null);      // 1
 ```
 
@@ -375,8 +379,8 @@ is no spare. `$quad->data()` is the first element and `N` is the count. A
 [`stable_array<T>`](/collections/stable-arrays) is the wrong type for this: its slots never move
 because they do not share one region, so there is no `data()` to hand over.
 
-This only works for a `T` that is bytes. C cannot construct an Echo `string`, and `commit` on an
-`array<string>` dies rather than invent a constructor.
+`commit` is for a [`plain`](/language/generics#shorthands) `T`, where whatever C wrote is a value. An array of handles C
+hands back is `unsafe { $out->assume_filled($n); }`. C cannot construct an Echo `string`, so neither works for one.
 
 Pass the pointer and the count yourself. A live [`slice<T>`](/collections/slices) is two public words
 (`$data` and `$len`) if the window is already elements:

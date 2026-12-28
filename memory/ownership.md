@@ -221,6 +221,9 @@ function open(int32 $id) : int32
 $w = mv open(7);    // error: 'mv' needs an expression with storage to move out of
 ```
 
+You can lend a part of a value in the same call that hands it over. The part is copied. Lending a
+way to write it is refused.
+
 ## Returning
 
 A local handed back by `return` is moved, not copied. No destructor at the end of the callee, no duplicate:
@@ -434,6 +437,9 @@ echo $stolen->id;               // 1
 `1` prints twice: once from the echo, once when `$stolen` is destroyed. `Gate` has no
 destructor of its own, so the compiler can skip `$active` and leave `$chevrons` alone.
 
+`$sgc` itself is not whole any more. Copying it, passing it on or calling a method on it is a use after move, until
+the hole is filled or `$sgc` gets a new value. A new value ends what was left of the old one.
+
 That is the line. A type that declares `destructor()` cannot be left with a hole, because the
 destructor would run over storage that is no longer there:
 
@@ -517,7 +523,7 @@ variable. Writing a piece of a value is a different question, and that one works
 
 ## Field writes
 
-Assigning over a field that owns something destroys what was there and stores the new value, exactly as
+Assigning over a field that owns something stores the new value and destroys what was there, exactly as
 assigning over a whole variable does:
 
 ```echo
@@ -529,7 +535,7 @@ struct Client
 
     function base(const string& $url) : void
     {
-        $this->baseUrl = $url;      // the old string is destroyed first
+        $this->baseUrl = $url;      // the old string is destroyed
     }
 }
 
@@ -542,8 +548,7 @@ $api->base('https://echoc.dev');    // and again - nothing leaks
 You don't have to write a `clear()`/`append()` pair to reach the same state, and an owning field doesn't
 need a setter method where a scalar one would be a plain field.
 
-An **element** is the same statement. The compiler binds the element's address once, so the old value is
-destroyed through that address and `$at` is not evaluated twice:
+An **element** is the same statement, and `$at` is not evaluated twice:
 
 ```echo
 array<string> $rows = array<string>();
@@ -556,8 +561,20 @@ echo $rows[0];      // replaced
 ```
 
 That's every container whose bracket hands back a `T&`: `array`, `slice`, and a type of yours that
-declares only `operator []`. A `map` is different: it declares `operator []=`, so the write is one call
-and there is no assignment left to tear anything down.
+declares only `operator []`. A `map` declares `operator []=`, so there the write is one call.
+
+The new value is worked out first, then the place is found, then the old value ends. An element you
+lend to a later argument of the same call is looked up last, once those arguments have run.
+
+### Code a container calls
+
+A container runs code of yours in the middle of its own work: your copy constructor while it copies,
+your `hash::of` and `operator ==` while it looks for a key, your comparator while it sorts. That
+code must not change the container that called it, nor anything that container lies in. For
+`$a->extend($b)` that is both of them.
+
+Some of these stop the program with a sentence, "a map was written while it was copied" for one.
+The others read freed memory, and nobody tells you.
 
 A raw pointer element is still refused. `$p:$[0] = $s` is storage nothing is accounting for, so there is
 no old value there to destroy. `mem::take` ends what is in the slot, `mem::init` seats the new one.

@@ -346,6 +346,44 @@ A library you depend on keeps its own tests to itself. They are not parsed, not 
 which is also why adding a dependency doesn't slow your test runs down. Running them is a matter of
 pointing at it instead.
 
+## Several modules at once
+
+A repository with a core and twenty modules around it has twenty-one test suites. Run them one by one
+and every run compiles the core, the standard library and the shared packages again. Twenty-one times.
+
+So `-m` repeats, and a test run pointed at several modules is one build with one runner:
+
+```bash
+echoc test -m . -m modules/http -m modules/auth
+```
+
+Every module is compiled once, however many of the others depend on it. Each test still runs in its own
+process, and `--filter module:auth` narrows the run to one of them.
+
+Typing that list gets old, so the manifest can hold it:
+
+<!-- verify: skip -->
+```echo
+#[module: "core"]
+#[sources: "src/*.eco"]
+#[workspace: ["modules/*", "modules/*/*", "examples/blog"]]
+```
+
+```bash
+echoc test --workspace
+```
+
+A pattern names directories, each one holding a `module.eco`. The module that declares the workspace
+is a member by being where the list is. A pattern that matches no module is refused.
+
+Each module's test files keep their file-scope names, and cannot be named from another module's
+tests. Naming a module you do not depend on is still an error: it is in the build because somebody
+else asked for it.
+
+Packages come from the `vendor/` of the first module, the workspace root for `--workspace`.
+`epm install` there installs for every member. `--target` is refused: a target is one module's, and
+there are several.
+
 ## Test-only code
 
 Sometimes a test needs a helper that has no business existing in your release build. `#[if: tests]` is a

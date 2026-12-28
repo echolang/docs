@@ -1,10 +1,11 @@
 # Iteration
 
-`foreach` walks arrays, stable arrays, maps, strings, slices, ranges, files, and directories, and it does that without
+`foreach` walks arrays, stable arrays, maps, slices, ranges, files, and directories, and it does that without
 a single line in the compiler that knows what any of them are. **It knows three interfaces and nothing
 else**, so a type of yours loops exactly as well as the standard library's. A
 [`std::io::file`](/stdlib/io/files) yields lines. A [`std::fs::dir`](/stdlib/io/directories) yields
-`dirent`s.
+`dirent`s. A `string` is not iterable. Walk its characters with
+[`str::chars`](/stdlib/str#chars).
 
 ```echo
 array<int32> $numbers = [10, 20, 30];
@@ -92,6 +93,10 @@ foreach ($items as const &$item) {
     echo $item->trace();        // 7, 8
 }
 ```
+
+What a loop walks over has to stay where it is until the loop is done. The cursor is a borrow, so growing the
+collection in the body, or the container it lies in, leaves the loop reading freed memory. Collect what you want
+to add and add it afterwards.
 
 The mode is decided at the loop rather than by the collection, and that's deliberate: the same array is
 read in one loop and written through in the next, and only the loop knows which.

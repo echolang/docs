@@ -1,0 +1,8 @@
+function archive(mv array<string> $names) : void
+{
+    echo $names->count();
+}
+
+$guests = ['Ada', 'Grace'];
+archive(mv $guests);
+echo $guests->count();

@@ -1,613 +1,934 @@
 <script setup lang="ts">
-// The landing page. Registered globally in theme/index.ts, because the only thing that renders it is one tag
-// in index.md.
+// The front page. Registered globally in theme/index.ts and rendered by the one tag in index.md.
 //
-// The site's own nav bar sits above all of this: the design drew its own header, and keeping VitePress's
-// means the front page keeps search, the theme toggle and the GitHub link instead of a second, emptier
-// header. The scroll-progress bar the design pinned under its header is pinned under the real one.
-//
-// The page is dark in both colour modes, which is the rule the sidebar already follows. There is one palette
-// here, not a light pair and a dark pair; it lives in the landing section of style.css.
+// The page is a parallel text: what you write on the left, what you get on the right, with one line between
+// them from top to bottom. It is dark in both colour modes; the palette is in the landing section of
+// style.css. Every sample is a whole program in samples/, and every output below is what it really printed.
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import CodeWindow from './CodeWindow.vue'
+import BenchChart from './BenchChart.vue'
+import CommandOutput from './CommandOutput.vue'
 import InstallCommand from './InstallCommand.vue'
-import LandingAlso from './LandingAlso.vue'
 import LandingHero from './LandingHero.vue'
-// import LandingRace from './LandingRace.vue'
-import LandingTour from './LandingTour.vue'
+import PauseButton from './PauseButton.vue'
+import { data as samples } from './samples.data'
 
-const progress = ref(0)
+const UNIX = 'curl -fsSL https://raw.githubusercontent.com/echolang/echo/master/install.sh | bash'
+const WINDOWS = 'irm https://raw.githubusercontent.com/echolang/echo/master/install.ps1 | iex'
 
-function onScroll() {
-  const doc = document.documentElement
-  const max = doc.scrollHeight - window.innerHeight
-  progress.value = max > 0 ? (window.scrollY / max) * 100 : 0
+const language = [
+  {
+    title: 'A file is a program',
+    text: 'There is no `main` to write. Add a guest, sort the list and print it in neat columns.',
+    sample: 'guests',
+    output: '$ echoc run guests.eco\n1. Ada        3 letters\n2. Grace      5 letters\n3. Linus      5 letters\n4. Margaret   8 letters',
+    link: '/collections/arrays',
+    more: 'Arrays',
+  },
+  {
+    title: 'An API with a database',
+    text: 'One route that looks up a price in SQLite. A pizza that is not on the menu gets a 404.',
+    sample: 'api',
+    output: '$ curl localhost:8080/price/diavola\n{"price": 17}',
+    link: '/projects/packages',
+    more: 'Packages',
+  },
+  {
+    title: 'Two threads, one result',
+    text: 'Each thread adds up half of the numbers. `wait()` hands you what it found.',
+    sample: 'threads',
+    output: '$ echoc run threads.eco\n4999999950000000',
+    link: '/stdlib/thread',
+    more: 'Threads',
+  },
+  {
+    title: 'One bill for everything',
+    text: '`Pizza` and `Wine` both have a price, so they fit in the same list. The loop never asks which one it has.',
+    sample: 'bill',
+    output: '$ echoc run bill.eco\nthat makes 36',
+    link: '/language/interfaces',
+    more: 'Interfaces',
+  },
+  {
+    title: 'Yes, 5.0km + 400.0m works',
+    text: 'You can declare your own operators and suffixes, so a distance is a distance and not just a number.',
+    sample: 'units',
+    output: '$ echoc run units.eco\nLong run. Have a pizza.',
+    link: '/language/operators',
+    more: 'Operators',
+  },
+  {
+    title: 'Put the page in the program',
+    text: '`page.html` is read while compiling and ends up inside the binary, so you still ship one file.',
+    sample: 'page',
+    output: '$ echoc run page.eco\n<h1>Hello Ada</h1>',
+    link: '/stdlib/embed',
+    more: 'Embedding files',
+  },
+  {
+    title: 'Call C directly',
+    text: 'Declare the C function and call it. There is no wrapper to generate or keep up to date.',
+    sample: 'c',
+    output: '$ echoc run c.eco\n8',
+    link: '/projects/c-interop',
+    more: 'Using C',
+  },
+]
+
+const checks = [
+  {
+    title: 'Errors are values',
+    text: '`try` hands you the table, or passes the error on to whoever called. The type says what can go wrong.',
+    sample: 'book',
+    output: '$ echoc run book.eco\nsorry, we only have 8 chairs',
+    link: '/language/try',
+    more: 'Errors and try',
+  },
+  {
+    title: 'Forget a case and it will not compile',
+    text: 'This receipt never says what to print when the card is refused. The compiler noticed.',
+    sample: 'receipt',
+    output: `[error] receipt.eco:10:12
+
+  this 'match' does not cover every case of 'Payment' - one is left out. Name refused, or add an 'else' arm.
+
+   9 | {
+  10 |     return match ($payment) {
+     :            ^^^^^
+  11 |         .cash => 'paid in cash',
+
+1 error, nothing was compiled.`,
+    link: '/language/enums',
+    more: 'Enums',
+  },
+  {
+    title: 'Tests sit next to the code',
+    text: 'No framework to pick. A test is a block in the same file, and a normal build leaves it out.',
+    sample: 'slug',
+    output: '$ echoc test slug.eco\nok   1/1  main/slug.eco::makes_a_title_fit_for_a_url\n1 test passed',
+    link: '/projects/testing',
+    more: 'Testing',
+  },
+]
+
+// names and descriptions as listed on pack
+const packages = [
+  { name: 'echopack/nexus', text: 'HTTP application framework' },
+  { name: 'echopack/carbon', text: 'Active record on top of hydrahon' },
+  { name: 'echolang/libhttp', text: 'HTTP/1.1 server' },
+  { name: 'echolang/libsqlite', text: 'SQLite, on the system library' },
+  { name: 'echolang/libpgsql', text: 'PostgreSQL client, written in Echo' },
+  { name: 'echolang/libredis', text: 'Redis client, written in Echo' },
+  { name: 'echolang/libcurl', text: 'Bridge to curl' },
+  { name: 'echolang/libmetal', text: 'Metal GPU bindings' },
+]
+
+const platforms = [
+  { name: 'macOS', arch: 'Apple Silicon' },
+  { name: 'Linux', arch: 'x86_64' },
+  { name: 'Linux', arch: 'ARM64' },
+  { name: 'Windows', arch: 'x86_64' },
+]
+
+/** `code` in a sentence, without handing the sentence to a markdown parser. */
+const pieces = (text: string) => text.split('`')
+
+const system = ref<'unix' | 'windows'>('unix')
+const command = ref(UNIX)
+
+const clips = [
+  { file: 'rv-estate', label: 'The estate above its valley by day, then lit up at night' },
+  { file: 'rv-table', label: 'Cannoli, cheese and bread up close, then the dinner hall' },
+]
+
+const film = ref<HTMLElement | null>(null)
+const stopped = ref(true)
+let byHand = false
+let watcher: IntersectionObserver | undefined
+
+function run(on: boolean) {
+  for (const clip of film.value?.querySelectorAll('video') ?? []) {
+    if (on) clip.play().catch(() => {})
+    else clip.pause()
+  }
+  stopped.value = !on
+}
+
+function toggleFilm() {
+  byHand = !stopped.value
+  run(stopped.value)
+}
+
+function choose(next: 'unix' | 'windows') {
+  system.value = next
 }
 
 onMounted(() => {
-  window.addEventListener('scroll', onScroll, { passive: true })
-  onScroll()
+  if (/Windows/.test(navigator.userAgent)) {
+    system.value = 'windows'
+    command.value = WINDOWS
+  }
+
+  if (!film.value) return
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  watcher = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) run(false)
+      else if (!still && !byHand) run(true)
+    },
+    { threshold: 0.25 },
+  )
+  watcher.observe(film.value)
 })
 
-onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
-
-const phpErrors = [
-  "The function 'gettype' could not be found",
-  "Invalid type conversion: cannot assign 'int32' to 'string'",
-  "cannot assign null to 'string' - add '?' to its type if it may be absent",
-  "Invalid type conversion: cannot assign 'float64' to 'string'",
-]
-
-const gaps = [
-  'holes in the type system',
-  'a tiny standard library',
-  'the compiler probably has bugs',
-]
+onBeforeUnmount(() => watcher?.disconnect())
 </script>
 
 <template>
-  <div class="eco-landing-root">
-    <div class="progress" :style="{ width: `${progress.toFixed(2)}%` }" aria-hidden="true" />
+  <div class="landing">
+    <LandingHero :command="command" />
 
-    <LandingHero />
-    <!-- <LandingRace /> -->
-
-    <!-- The first question everybody asks -->
-    <section class="contrast">
-      <div class="contrast-inner">
-        <div>
-          <p class="eyebrow">the first question everybody asks</p>
-          <h2>It will not run<br />your PHP.</h2>
-          <p class="says">
-            Echo borrows PHP's syntax because you can already read it, not because it is trying to be
-            compatible with it. It never will be.
-          </p>
-          <p class="says">
-            Paste a PHP file into <code>echoc</code> and you get a wall of diagnostics. That is working as
-            intended.
-          </p>
-        </div>
-
-        <div class="stack">
-          <CodeWindow title="legacy.php">
-            <pre class="eco-code is-foreign">$things = ['a', 1, null, 3.5];
-
-foreach ($things as $t) {
-    echo gettype($t);
-}</pre>
-          </CodeWindow>
-
-          <p class="arrow">↓&nbsp;&nbsp;echoc build legacy.php</p>
-
-          <div class="errors">
-            <p v-for="err in phpErrors" :key="err" :title="err">{{ err }}</p>
-            <p
-              class="errors-foot"
-              title="4 errors, nothing was compiled. Three of them are on line one."
-            >4 errors, nothing was compiled. Three of them are on line one.</p>
-          </div>
-        </div>
+    <section class="pair ship" aria-labelledby="ship">
+      <div class="write">
+        <h2 id="ship">One command to try it, one to ship it.</h2>
+        <p class="line"><code>echoc run hello.eco</code></p>
+        <p class="line"><code>echoc build -o hello hello.eco</code></p>
+      </div>
+      <div class="get">
+        <p class="line">Compiles and starts your program in one go. You'll use this one all day.</p>
+        <p class="line">Gives you one optimized file. Copy it to the server and start it. The server doesn't need Echo installed.</p>
       </div>
     </section>
 
-    <LandingTour />
-    <LandingAlso />
+    <section class="show" aria-labelledby="show">
+      <div ref="film" class="film">
+        <video
+          v-for="clip in clips"
+          :key="clip.file"
+          :src="`/landing/${clip.file}.mp4`"
+          :poster="`/landing/${clip.file}.jpg`"
+          width="1440"
+          height="600"
+          muted
+          loop
+          playsinline
+          preload="none"
+          :aria-label="`Room & Vine: ${clip.label}`"
+        />
+        <PauseButton class="film-stop" :paused="stopped" what="the game footage" @toggle="toggleFilm" />
+      </div>
 
-    <!-- Ownership -->
-    <section id="memory" class="memory">
-      <div class="memory-inner">
-        <p class="eyebrow green">the memory model</p>
-        <h2 class="wide">Every value has exactly one owner.</h2>
-        <p class="says wide">
-          When the owner goes out of scope, the value is destroyed. You can hand ownership to somebody else,
-          and that is called a move. Here is the part I like: the call site has to agree to the
-          <code class="bright">mv</code> too.
-        </p>
-
-        <div class="pair">
-          <CodeWindow title="GIVE IT AWAY" tone="rose">
-            <pre class="eco-code"><span class="k">function</span> <span class="f">consume</span><span class="p">(</span><span class="k">mv array</span><span class="p">&lt;</span><span class="k">int32</span><span class="p">&gt;</span> $xs<span class="p">)</span> : <span class="k">int32</span>
-<span class="p">{</span>
-    <span class="k">return</span> $xs-&gt;<span class="f">count</span><span class="p">();</span>
-<span class="p">}</span>
-
-<span class="k">echo</span> <span class="f">consume</span><span class="p">(</span><span class="k">mv</span> $nums<span class="p">);</span>     <span class="c">// 3</span>
-<span class="k">echo</span> $nums-&gt;<span class="f">count</span><span class="p">();</span>        <span class="x">// error: '$nums' has been moved out of.</span></pre>
-          </CodeWindow>
-
-          <CodeWindow title="JUST LET IT LOOK" tone="green">
-            <pre class="eco-code"><span class="k">function</span> <span class="f">total</span><span class="p">(</span><span class="k">const array</span><span class="p">&lt;</span><span class="k">int32</span><span class="p">&gt;&amp;</span> $xs<span class="p">)</span> : <span class="k">int32</span>
-<span class="p">{</span>
-    <span class="c">// a read-only borrow</span>
-<span class="p">}</span>
-
-<span class="k">echo</span> <span class="f">total</span><span class="p">(</span>$nums<span class="p">);</span>          <span class="c">// 6</span>
-<span class="k">echo</span> $nums-&gt;<span class="f">count</span><span class="p">();</span>        <span class="c">// 3, still yours</span></pre>
-          </CodeWindow>
+      <div class="pair">
+        <div class="write">
+          <h2 id="show">This is Echo too.</h2>
         </div>
+        <div class="get">
+          <p class="lead"><strong>Room &amp; Vine</strong> is a game about running an estate in Tuscany. It is written in Echo.</p>
+        </div>
+      </div>
 
-        <p class="says closing">
-          A function signature cannot quietly eat something you thought you still had. Every place a value
-          stops being yours is spelled out, in your own source.
-          <a href="/memory/ownership">How ownership works →</a>
+      <div class="pair sediment">
+        <div class="write">
+          <h3>And so is a log server.</h3>
+          <p>
+            sediment took 1.48 GiB of real error logs and stored them in <strong>5.8 MiB</strong>. You can still
+            search every line of it.
+          </p>
+          <p><a class="go" href="https://github.com/ClanCats/sediment" target="_blank" rel="noreferrer">sediment on GitHub</a></p>
+        </div>
+        <figure class="get">
+          <img
+            src="/landing/sediment.webp"
+            width="2000"
+            height="700"
+            loading="lazy"
+            alt="sediment's web interface, showing the eight log lines of one order: priced, declined, retried and confirmed"
+          />
+          <figcaption>One order, found by its number. The shop is made up.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="pair" aria-labelledby="speed">
+      <div class="write pinned">
+        <h2 id="speed">Just as fast as Rust, about 2x as fast as Go.</h2>
+        <p>
+          The same 39 programs, written in all three languages. On average, Echo takes as long as Rust and 47% less
+          time than Go.
+        </p>
+        <p>
+          Echo doesn't win them all. Searching strings takes more than twice as long as in Rust, so that one is in the
+          chart too.
+        </p>
+        <p class="fine">
+          Apple M5 Max, macOS 27.2, 28 December 2026. Echo 0.19.0, Rust 1.101.0, Go 1.27.5, optimized builds,
+          average of 15 runs. Overall figures are geometric means over all 39 programs.
         </p>
       </div>
-    </section>
-
-    <!-- Two commands -->
-    <section class="commands">
-      <div class="commands-inner">
-        <h2 class="tight">Run it, or ship it</h2>
-
-        <div class="pair">
-          <div class="command is-primary">
-            <p class="line"><span class="prompt">$ </span>echoc run hello.eco</p>
-            <p class="says">
-              Straight to output. The program is built in memory and executed, and your directory looks
-              exactly the way it did before. Debug by default, so <code class="bright">assert</code> and the
-              runtime checks are still watching you.
-            </p>
-          </div>
-
-          <div class="command">
-            <p class="line"><span class="prompt">$ </span>echoc build -o hello hello.eco</p>
-            <p class="says">
-              A binary you can hand to somebody. Release by default: the checks come out, the optimizer goes
-              in, and there is nothing to install on the far end.
-            </p>
-          </div>
-        </div>
-
-        <p class="more"><a href="/reference/cli-reference">The rest of the command line →</a></p>
+      <div class="get">
+        <BenchChart />
       </div>
     </section>
 
-    <!-- Honest -->
-    <section id="honest" class="honest">
-      <div class="honest-inner">
-        <p class="eyebrow muted">let's be honest for a moment</p>
-        <h2 class="centred">
-          Echo is a hobby. Please do not run your payroll on it.
-        </h2>
+    <section aria-labelledby="language">
+      <div class="pair opening">
+        <div class="write">
+          <h2 id="language">Things you can build with it.</h2>
+        </div>
+        <div class="get">
+          <p class="lead">
+            Yes, it looks like PHP, and that's on purpose. Your PHP code won't run here, but you'll feel at home
+            quickly.
+            <a href="/guide/coming-from-php">Here is what changes</a>.
+          </p>
+        </div>
+      </div>
 
-        <ul class="gaps">
-          <li v-for="gap in gaps" :key="gap">{{ gap }}</li>
+      <div v-for="item in language" :key="item.sample" class="pair">
+        <div class="write">
+          <h3>{{ item.title }}</h3>
+          <p>
+            <template v-for="(piece, i) in pieces(item.text)" :key="i"><code v-if="i % 2">{{ piece }}</code><template v-else>{{ piece }}</template></template>
+          </p>
+          <div class="eco-sample" v-html="samples[item.sample]" />
+        </div>
+        <div class="get result">
+          <CommandOutput :text="item.output" />
+          <p><a class="go" :href="item.link">{{ item.more }}</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="checks">
+      <div class="pair opening">
+        <div class="write">
+          <h2 id="checks">The compiler has your back.</h2>
+        </div>
+        <div class="get">
+          <p class="lead">
+            Errors and forgotten cases show up in the types. You deal with them now, not in production.
+          </p>
+        </div>
+      </div>
+
+      <div v-for="item in checks" :key="item.sample" class="pair">
+        <div class="write">
+          <h3>{{ item.title }}</h3>
+          <p>
+            <template v-for="(piece, i) in pieces(item.text)" :key="i"><code v-if="i % 2">{{ piece }}</code><template v-else>{{ piece }}</template></template>
+          </p>
+          <div class="eco-sample" v-html="samples[item.sample]" />
+        </div>
+        <div class="get result">
+          <CommandOutput :text="item.output" />
+          <p><a class="go" :href="item.link">{{ item.more }}</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="laws" aria-labelledby="laws">
+      <div class="pair opening">
+        <div class="write">
+          <h2 id="laws" class="big">A test checks one input. A law checks all of them.</h2>
+        </div>
+        <div class="get" />
+      </div>
+
+      <div class="pair">
+        <div class="write">
+          <p>Any number is smaller than itself plus one. Obviously, right?</p>
+          <div class="eco-sample" v-html="samples.law" />
+        </div>
+        <div class="get result">
+          <CommandOutput
+            :text="`$ echoc prove law.eco
+[error] LawRefuted  law.eco:1:5
+
+  The law 'next_is_greater' is false.
+
+  1 | law next_is_greater(int32 $a) => $a < $a + 1;
+    :     ^^^^^^^^^^^^^^^
+  2 |
+
+  note: it fails for $a = 2147483647
+
+1 error, nothing was compiled.
+refuted  main/law.eco::next_is_greater
+0 laws proven, 1 not proven`"
+          />
+        </div>
+      </div>
+
+      <div class="pair">
+        <div class="write">
+          <p>That is the largest <code>int32</code>. Add one and it wraps around. So say where the claim holds, and it does.</p>
+          <div class="eco-sample" v-html="samples.law_fixed" />
+        </div>
+        <div class="get result">
+          <CommandOutput :text="'$ echoc prove law.eco\nproven  main/law.eco::next_is_greater\n1 law proven'" />
+          <p>
+            No sampled inputs, no fuzzing. It is a proof, or a value that breaks it. Sometimes the compiler gets
+            stuck, and then it says that.
+          </p>
+          <p><a class="go" href="/language/laws">How laws work</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="pair" aria-labelledby="memory">
+      <div class="write">
+        <h2 id="memory">No garbage collector, and no free() either.</h2>
+        <p>
+          Values are cleaned up when their owner goes away, and shared objects when the last one using them does. When
+          you give a value away, you write <code>mv</code>, so anyone reading the code sees it leave.
+        </p>
+        <div class="eco-sample" v-html="samples.move" />
+      </div>
+      <div class="get result low">
+        <p>Using it afterwards is an error, not a crash at three in the morning.</p>
+        <CommandOutput
+          :text="`[error] UseAfterMove  move.eco:8:6
+
+  '$guests' has been moved out of.
+
+  7 | archive(mv $guests);
+  8 | echo $guests->count();
+    :      ^^^^^^^
+  9 |
+
+1 error, nothing was compiled.`"
+        />
+        <p><a class="go" href="/memory/ownership">Ownership and moving</a></p>
+      </div>
+    </section>
+
+    <section class="pair" aria-labelledby="packages">
+      <div class="write pinned">
+        <h2 id="packages">Packages come from pack.</h2>
+        <p>
+          pack is the package repository for Echo. <code>epm</code> ships with the compiler and adds what you find
+          there to your project. And yes, pack itself is written in Echo.
+        </p>
+        <InstallCommand command="epm add echopack/nexus" quiet />
+        <p><a class="button" href="https://pack.echoc.dev" target="_blank" rel="noreferrer">Browse pack</a></p>
+      </div>
+      <div class="get">
+        <ul class="packages">
+          <li v-for="p in packages" :key="p.name">
+            <a :href="`https://pack.echoc.dev/packages/${p.name}`" target="_blank" rel="noreferrer">
+              <span class="name">{{ p.name }}</span>
+              <span class="text">{{ p.text }}</span>
+            </a>
+          </li>
         </ul>
-
-        <p class="says centred-says">
-          None of it is hidden and none of it is a surprise to me. The
-          <a href="/reference/limitations">full list of what is missing, broken, or quietly wrong</a> is a
-          page of this documentation, and it is the one page I keep most current.
-        </p>
       </div>
     </section>
 
-    <!-- Install -->
-    <section id="install" class="install">
-      <div class="rings" aria-hidden="true">
-        <svg viewBox="0 0 100 100" fill="none">
-          <circle cx="50" cy="50" r="12" stroke="var(--eco-brand-500)" stroke-width="0.4" opacity="0.35" />
-          <circle cx="50" cy="50" r="24" stroke="var(--eco-brand-500)" stroke-width="0.4" opacity="0.22" />
-          <circle cx="50" cy="50" r="36" stroke="var(--eco-brand-500)" stroke-width="0.4" opacity="0.14" />
-          <circle cx="50" cy="50" r="48" stroke="var(--eco-brand-500)" stroke-width="0.4" opacity="0.08" />
-        </svg>
-      </div>
-
-      <div class="install-inner">
-        <h2 class="huge">Still here?</h2>
-        <p class="says centred-says">
-          Then you are exactly the kind of person this is for. One command, one binary, no runtime to install
-          afterwards.
-        </p>
-
-        <InstallCommand />
-
-        <p class="footnote">
-          macOS on Apple Silicon and Linux on x86_64 have prebuilt binaries;
-          <a href="/guide/installation">anything else builds from source</a>.
-        </p>
-      </div>
-    </section>
-
-    <footer class="foot">
-      <div class="foot-inner">
-        <div class="foot-mark">
-          <svg viewBox="0 0 100 100" width="18" height="18" fill="none" aria-hidden="true">
-            <circle cx="35" cy="50" r="7.5" fill="currentColor" />
-            <path d="M 44 34.4 A 18 18 0 0 1 44 65.6" stroke="currentColor" stroke-width="7" stroke-linecap="round" />
-            <path d="M 50 24 A 30 30 0 0 1 50 76" stroke="currentColor" stroke-width="7" stroke-linecap="round" opacity="0.62" />
-          </svg>
-          <span>Echo. Built in ZH mostly at night...</span>
+    <section class="pair install" aria-labelledby="install">
+      <div class="write">
+        <h2 id="install" class="big">Your first program is one command away.</h2>
+        <div class="systems" role="group" aria-label="Your system">
+          <button type="button" :aria-pressed="system === 'unix'" @click="choose('unix')">macOS and Linux</button>
+          <button type="button" :aria-pressed="system === 'windows'" @click="choose('windows')">Windows</button>
         </div>
-
-        <nav class="foot-links">
-          <a href="/guide/what-is-echo">Guide</a>
-          <a href="/memory/ownership">Memory</a>
-          <a href="/reference/limitations">What is missing</a>
-          <a href="https://github.com/echolang/echo" target="_blank" rel="noreferrer">GitHub</a>
-        </nav>
+        <InstallCommand :command="system === 'unix' ? UNIX : WINDOWS" />
+        <p>
+          Then <a href="/guide/first-program">write your first program</a>.
+        </p>
       </div>
+      <div class="get">
+        <ul class="platforms">
+          <li v-for="p in platforms" :key="p.name + p.arch"><span>{{ p.name }}</span> <span>{{ p.arch }}</span></li>
+        </ul>
+        <p>Anything else <a href="/guide/installation">builds from source</a>.</p>
+        <p>
+          Echo is not at 1.0 yet, and things will still change.
+          <a href="/reference/limitations">Read what is missing</a> before you bet your payroll on it.
+        </p>
+      </div>
+    </section>
+
+    <footer class="pair foot">
+      <div class="write"><p>Echo. Built in Zürich, mostly at night.</p></div>
+      <nav class="get" aria-label="Footer">
+        <a href="/guide/what-is-echo">Guide</a>
+        <a href="https://pack.echoc.dev" target="_blank" rel="noreferrer">Packages</a>
+        <a href="/reference/limitations">What is missing</a>
+        <a href="https://github.com/echolang/echo" target="_blank" rel="noreferrer">GitHub</a>
+      </nav>
     </footer>
   </div>
 </template>
 
 <style scoped>
-/* Pinned under the real nav bar rather than the design's own. */
-.progress {
-  position: fixed;
-  top: var(--vp-nav-height);
-  left: 0;
-  height: 2px;
-  background: var(--eco-brand-500);
-  z-index: 30;
-  transition: width 0.05s linear;
+.landing {
+  position: relative;
 }
 
-/* ------------------------------------------------------------- shared bits */
-
-h2 {
-  margin: 1rem 0 0;
-  font-family: var(--eco-font-display);
-  font-feature-settings: 'ss01';
-  font-size: clamp(2.375rem, 4.4vw, 3.875rem);
-  line-height: 1;
-  letter-spacing: -0.04em;
-  font-weight: 400;
-}
-
-h2.wide {
-  max-width: 18ch;
-}
-
-h2.tight {
-  margin: 0;
-  font-size: clamp(2rem, 3.4vw, 2.875rem);
-  letter-spacing: -0.035em;
-}
-
-h2.centred {
-  margin: 1.125rem 0 0;
-  font-size: clamp(2.125rem, 3.8vw, 3.375rem);
-  line-height: 1.05;
-}
-
-h2.huge {
-  margin: 0;
-  font-size: clamp(2.5rem, 5vw, 4.5rem);
-  letter-spacing: -0.045em;
-}
-
-.eyebrow {
-  margin: 0;
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--eco-brand-500);
-}
-
-.eyebrow.green {
-  color: var(--eco-ink-green);
-}
-
-.eyebrow.muted {
-  color: var(--eco-ink-dim);
-}
-
-.says {
-  margin: 1.375rem 0 0;
-  max-width: 44ch;
-  font-size: 1.125rem;
-  line-height: 1.6;
-  color: var(--eco-ink-muted);
-}
-
-.says + .says {
-  margin-top: 1rem;
-}
-
-.says.wide {
-  max-width: 58ch;
-}
-
-.says.closing {
-  max-width: 62rem;
-  margin-top: 1.625rem;
-  font-size: 1.0625rem;
-  color: var(--eco-ink-dim);
-}
-
-.centred-says {
-  margin-left: auto;
-  margin-right: auto;
-  max-width: 52ch;
+/* the one line, drawn once for the whole page. The game clips sit on top of it. */
+.landing::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--land-line-strong);
+  pointer-events: none;
 }
 
 .pair {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
-  margin-top: 2.75rem;
 }
 
-/* ------------------------------------------------------------------ contrast */
+.pair > * {
+  min-width: 0;
+  margin: 0;
+  padding-block: 7rem 0;
+}
 
-.contrast-inner {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 6.875rem 1.875rem 6.25rem;
+.pair > .write {
+  padding-left: var(--land-edge);
+  padding-right: 3.5rem;
+}
+
+.pair > .get {
+  padding-left: var(--land-gutter);
+  padding-right: var(--land-edge);
+}
+
+/* a pair that continues the one above it */
+section > .pair + .pair > * {
+  padding-top: 5rem;
+}
+
+section > .opening + .pair > * {
+  padding-top: 3.5rem;
+}
+
+/* a line across the page above every section, crossing the centre line */
+section {
+  padding-bottom: 7rem;
+  border-top: 1px solid var(--land-line-strong);
+}
+
+h2 {
+  margin: 0;
+  max-width: 13em;
+  font-family: var(--land-display);
+  font-size: clamp(2rem, 3.1vw, 3rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: #f1f3f6;
+}
+
+h2.big {
+  font-size: clamp(2.25rem, 4vw, 3.875rem);
+  line-height: 1.08;
+}
+
+h3 {
+  margin: 0;
+  font-family: var(--land-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: #f1f3f6;
+}
+
+p {
+  margin: 1.25rem 0 0;
+  max-width: 33em;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--land-muted);
+  text-wrap: pretty;
+}
+
+h3 + p {
+  margin-top: 0.625rem;
+}
+
+.get > p:first-child {
+  margin-top: 0;
+}
+
+strong {
+  font-weight: 500;
+  color: var(--land-text);
+}
+
+p code {
+  color: var(--land-text);
+}
+
+.lead {
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+
+.fine {
+  margin-top: 2rem;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--land-quiet);
+}
+
+.eco-sample {
+  margin-top: 1.75rem;
+}
+
+.write > .box {
+  margin-top: 2rem;
+}
+
+.pinned {
+  position: sticky;
+  top: var(--vp-nav-height);
+  align-self: start;
+}
+
+p + .eco-output {
+  margin-top: 1.25rem;
+}
+
+/* the answer sits beside the code, not beside the heading */
+.result {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* ------------------------------------------------------------- run and ship */
+
+.ship > * {
+  padding-top: 6rem;
+}
+
+.ship .line {
+  display: flex;
+  align-items: flex-start;
+  min-height: 3.5rem;
+  margin: 0;
+}
+
+.ship h2 {
+  margin-bottom: 2.75rem;
+}
+
+.ship .line + .line {
+  margin-top: 1.25rem;
+}
+
+.ship .get {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* ------------------------------------------------------------------- showcase */
+
+.film {
+  position: relative;
+  z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  gap: 4rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--land-ground);
+}
+
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 12 / 5;
+  object-fit: cover;
+}
+
+.film-stop {
+  position: absolute;
+  right: var(--land-edge);
+  bottom: 1.5rem;
+}
+
+section > .film + .pair > * {
+  padding-top: 3.5rem;
+}
+
+.sediment {
   align-items: center;
 }
 
-.stack {
-  min-width: 0;
-  display: grid;
-  gap: 0.75rem;
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--land-line-strong);
+  border-radius: 6px;
 }
 
-.arrow {
+figcaption {
+  margin-top: 0.875rem;
+  font-size: 0.875rem;
+  color: var(--land-quiet);
+}
+
+/* -------------------------------------------------------------------- packages */
+
+.packages,
+.platforms {
   margin: 0;
-  text-align: center;
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.75rem;
-  color: var(--eco-ink-faintest);
-}
-
-.errors {
-  min-width: 0;
-  border-radius: var(--eco-radius);
-  border: 1px solid rgb(255 110 140 / 0.24);
-  background: rgb(255 110 140 / 0.05);
-  padding: 1.125rem 1.25rem;
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.84375rem;
-  line-height: 2;
-  color: var(--eco-ink-rose);
-}
-
-.errors p {
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.errors .errors-foot {
-  color: var(--eco-ink-dim);
-}
-
-/* ------------------------------------------------------------------- memory */
-
-.memory {
-  border-top: 1px solid var(--eco-ink-line-soft);
-}
-
-.memory-inner {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 6.875rem 1.875rem;
-}
-
-/* ----------------------------------------------------------------- commands */
-
-.commands {
-  border-top: 1px solid var(--eco-ink-line-soft);
-  background: var(--eco-ink-band);
-}
-
-.commands-inner {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 6.25rem 1.875rem;
-}
-
-.command {
-  border-radius: var(--eco-radius);
-  border: 1px solid var(--eco-ink-line);
-  background: var(--eco-ink-surface);
-  padding: 1.625rem 1.75rem;
-}
-
-.command.is-primary {
-  border-color: rgb(0 142 252 / 0.28);
-  background: linear-gradient(180deg, rgb(0 142 252 / 0.07), rgb(0 142 252 / 0));
-}
-
-.command .line {
-  margin: 0;
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.9375rem;
-  color: var(--eco-ink-bright);
-  overflow-x: auto;
-}
-
-.command .says {
-  margin-top: 1.125rem;
-  max-width: none;
-  font-size: 1.0625rem;
-}
-
-.prompt {
-  color: var(--eco-ink-green);
-}
-
-.more {
-  margin: 1.75rem 0 0;
-  font-size: 0.9375rem;
-}
-
-/* ------------------------------------------------------------------- honest */
-
-.honest {
-  border-top: 1px solid var(--eco-ink-line-soft);
-}
-
-.honest-inner {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 6.875rem 1.875rem;
-  text-align: center;
-}
-
-.gaps {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.625rem;
-  margin: 2.125rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.gaps li {
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.8125rem;
-  color: var(--eco-ink-dim);
-  border: 1px solid var(--eco-ink-line-strong);
-  border-radius: 9999px;
-  padding: 0.5rem 1rem;
+.packages li + li,
+.platforms li + li {
+  border-top: 1px solid var(--land-line);
 }
 
-.honest .says {
-  margin-top: 1.875rem;
-}
-
-/* ------------------------------------------------------------------ install */
-
-.install {
-  position: relative;
-  border-top: 1px solid var(--eco-ink-line-soft);
-  background: var(--eco-ink-band);
-  overflow: hidden;
-}
-
-.rings {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 700px;
-  height: 700px;
-  margin: -350px 0 0 -350px;
-  pointer-events: none;
-  opacity: 0.5;
-}
-
-.rings svg {
-  width: 100%;
-  height: 100%;
-}
-
-.install-inner {
-  position: relative;
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 7.5rem 1.875rem;
-  text-align: center;
-}
-
-.install .says {
-  margin-top: 1.25rem;
-  font-size: 1.1875rem;
-  line-height: 1.55;
-}
-
-.footnote {
-  margin: 1.375rem 0 0;
-  font-size: 0.9375rem;
-  color: var(--eco-ink-dim);
-}
-
-/* ------------------------------------------------------------------- footer */
-
-.foot {
-  border-top: 1px solid var(--eco-ink-line-soft);
-  padding: 2.5rem 1.875rem;
-}
-
-.foot-inner {
-  max-width: 1180px;
-  margin: 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.875rem;
-  color: var(--eco-ink-dimmer);
-}
-
-.foot-mark {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  color: var(--eco-ink-faint);
-}
-
-.foot-mark span {
-  color: var(--eco-ink-dimmer);
-}
-
-.foot-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.375rem;
-}
-
-.foot-links a {
-  color: var(--eco-ink-dimmer);
+.packages a {
+  display: grid;
+  grid-template-columns: 12.5rem 1fr;
+  gap: 0.125rem 1rem;
+  padding: 0.9375rem 0;
+  line-height: 1.5;
+  color: var(--land-muted);
   text-decoration: none;
 }
 
-.foot-links a:hover {
-  color: var(--eco-ink-bright);
+.packages li:first-child a {
+  padding-top: 0;
 }
 
-/* --------------------------------------------------------------- responsive */
+.packages .name {
+  font-family: var(--land-mono);
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  color: var(--land-text);
+  transition: color 0.2s;
+}
 
-@media (max-width: 960px) {
-  .contrast-inner {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2.5rem;
-    padding: 3.5rem 1.25rem;
-  }
+.packages a:hover .name {
+  color: var(--land-link);
+}
 
-  .memory-inner,
-  .commands-inner,
-  .honest-inner {
-    padding: 3.5rem 1.25rem;
-  }
+.button {
+  display: inline-flex;
+  align-items: center;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 6px;
+  background: var(--land-action);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
 
-  .install-inner {
-    padding: 4.5rem 1.25rem;
-  }
+.button:hover {
+  background: var(--land-action-hover);
+  color: #fff;
+}
 
-  .foot {
-    padding: 2rem 1.25rem;
+/* --------------------------------------------------------------------- install */
+
+.systems {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+}
+
+.systems button {
+  height: 2.75rem;
+  border-bottom: 2px solid transparent;
+  font-size: 0.9375rem;
+  color: var(--land-quiet);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.systems button:hover {
+  color: var(--land-text);
+}
+
+.systems button[aria-pressed='true'] {
+  border-color: var(--eco-brand-500);
+  color: var(--land-text);
+}
+
+.systems + .box {
+  margin-top: 1rem;
+}
+
+.platforms li {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  padding: 0.75rem 0;
+  font-size: 1.0625rem;
+  color: var(--land-muted);
+}
+
+.platforms li:first-child {
+  padding-top: 0;
+}
+
+.platforms li span:first-child {
+  color: var(--land-text);
+}
+
+/* ---------------------------------------------------------------------- footer */
+
+.foot {
+  border-top: 1px solid var(--land-line-strong);
+}
+
+.foot > * {
+  padding-block: 2.25rem;
+}
+
+.foot p,
+.foot a {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  color: var(--land-quiet);
+}
+
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+}
+
+.foot a {
+  text-decoration: none;
+}
+
+.foot a:hover {
+  color: var(--land-text);
+}
+
+/* ---------------------------------------------------------------------- narrow */
+
+/* one column: the line goes, and what you get follows what you wrote on a slightly lighter ground */
+@media (max-width: 900px) {
+  .landing::before {
+    display: none;
   }
 
   .pair {
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: 2rem;
+    grid-template-columns: 1fr;
   }
 
-  .says,
-  h2.wide {
-    max-width: none;
+  .pair > .write,
+  .pair > .get,
+  section > .pair + .pair > .write,
+  section > .opening + .pair > .write {
+    padding: 4.5rem var(--land-edge) 0;
   }
 
-  .rings {
-    width: 460px;
-    height: 460px;
-    margin: -230px 0 0 -230px;
+  .pair > .get,
+  section > .pair + .pair > .get,
+  section > .opening + .pair > .get {
+    padding-top: 1.75rem;
+  }
+
+  .opening > .get:empty {
+    display: none;
+  }
+
+  section > .opening + .pair > .write {
+    padding-top: 2.5rem;
+  }
+
+  .pair > .result,
+  section > .pair + .pair > .result,
+  section > .opening + .pair > .result {
+    margin-top: 1.75rem;
+    padding-block: 1.5rem;
+    background: var(--land-raised);
+  }
+
+  section {
+    padding-bottom: 4.5rem;
+  }
+
+  .pinned {
+    position: static;
+  }
+
+  .film {
+    grid-template-columns: 1fr;
+  }
+
+  section > .film + .pair > .write {
+    padding-top: 2.5rem;
+  }
+
+  /* each command is followed by what it does */
+  .landing > .ship {
+    padding: 4.5rem var(--land-edge);
+  }
+
+  .ship > .write,
+  .ship > .get {
+    display: contents;
+  }
+
+  .ship .write .line:nth-child(2) {
+    order: 1;
+  }
+
+  .ship .get .line:nth-child(1) {
+    order: 2;
+  }
+
+  .ship .write .line:nth-child(3) {
+    order: 3;
+    margin-top: 1.75rem;
+  }
+
+  .ship .get .line:nth-child(2) {
+    order: 4;
+  }
+
+  .ship .get .line {
+    margin-top: 0.375rem;
+  }
+
+  .ship .line {
+    min-height: 0;
+  }
+
+  .ship h2 {
+    margin-bottom: 1.5rem;
+  }
+
+  .foot > .write,
+  .foot > .get {
+    padding: 1.75rem var(--land-edge) 0;
+  }
+
+  .foot > .get {
+    padding: 0.75rem var(--land-edge) 2rem;
+  }
+
+  .foot a {
+    padding-block: 0.625rem;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .progress {
-    transition: none;
+@media (max-width: 480px) {
+  .packages a {
+    grid-template-columns: 1fr;
   }
 }
 </style>

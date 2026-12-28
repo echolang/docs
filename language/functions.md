@@ -61,6 +61,30 @@ Declarations are collected before any body is compiled, across every file of the
 no forward declarations and no include order to get right. Only top-level *statements* care about order, and
 those run in filename order.
 
+Calling one is the order you read: the object in front of a `->` first, then the arguments, left to
+right. An array or map literal is made ahead of the rest of the statement, so this prints `2`, then
+`1`, then `3`:
+
+```echo
+function say(int32 $n) : int32
+{
+    echo $n;
+    return $n;
+}
+
+function total(int32 $a, array<int32> $list, int32 $b) : int32
+{
+    return $a + $list[0] + $b;
+}
+
+echo total(say(1), [say(2)], say(3));   // 2, 1, 3, then 6
+```
+
+It only shows when two arguments of one call both change or print something. Give the first one a
+line of its own.
+
+A write runs the value on the right first, then the indices and keys, then the place itself.
+
 ## Named arguments
 
 Sometimes a function has two or three arguments of the same type and the call site is just a pile of
@@ -77,7 +101,8 @@ echo pair($b: 2, $a: 1);    // 12
 echo pair(1, $b: 2);        // 12
 ```
 
-The name is the parameter, dollar sign included. `pair(b: 2)` does not parse.
+The name is the parameter, dollar sign included. `pair(b: 2)` does not parse. A name says where a
+value goes, not when it runs: `pair($b: f(), $a: g())` still calls `g` first.
 
 Positionals fill in order first. After the first `$name:`, everything else has to be named too:
 
@@ -443,7 +468,21 @@ the types being consulted at all. That is why the message above lists the signat
 about the second argument specifically.
 
 The return type is **not** part of the signature. Two functions differing only in what they return are a
-duplicate, not an overload.
+duplicate, not an overload. Own type parameters **are** part of that identity:
+
+```echo
+enum Kind
+{
+    case a;
+    case b;
+}
+
+function add(Kind $k) : int32 { return 1; }
+function add<J>(Kind $k) : int32 { return 2; }
+
+echo add(.a);               // 1
+echo add<int32>(.b);        // 2
+```
 
 Labels are part of that identity. Parameter names are not. `f(int32 $a)` and `f(int32 $b)` collide.
 `f(from: int32 $a)` and `f(to: int32 $a)` do not. [Labels](#labels) is the
@@ -462,6 +501,15 @@ echo g($opt);               // 2
 ```
 
 Same reason `'a'` picks `from(string)` beside `from(string?)`. A `string?` still picks `from(string?)`.
+
+An untyped integer is an `int32`. Wrap-of-exact still beats a wider integer:
+
+```echo
+function f(int32? $n) : int32 { return 1; }
+function f(int64 $n) : int32 { return 2; }
+
+echo f(5);                  // 1
+```
 
 ## Generic functions
 

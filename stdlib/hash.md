@@ -87,13 +87,40 @@ function of(const sku& $k) : uint64
 }
 ```
 
-Every `namespace hash;` file in a program contributes to the same overload set, and that set is the one
-`map<K, V>` calls. Your overload is found automatically. There is nothing to register and nothing to
-import.
+Every `namespace hash;` file contributes to the same overload set, and that set is the one `map<K, V>`
+calls. The map finds your overload when it sits in the **same module as the key type**: a generic looks for
+a type's operations where the type came from. There is nothing to register and nothing to import.
 
-**It has to be a file of its own, and that's a real cost rather than a style note.** A namespace is a
-file-level statement, so a `namespace hash;` file cannot also hold the `struct sku` it is about, or its
-`operator ==`, or the program using them. Which means a single-file program cannot extend the set at all.
+A `namespace hash;` file has to be a file of its own, since a namespace is a file-level statement. The
+other way in is an [extension](/language/extension#operations-for-generic-code), which also works for a
+type from somebody else's module, and fits in a single-file program:
+
+```echo
+struct sku
+{
+    int32 $n;
+}
+
+extension sku
+{
+    operator (const sku& $a) == (const sku& $b) : bool
+    {
+        return $a->n == $b->n;
+    }
+
+    public function hash::of(const sku& $k) : uint64
+    {
+        return hash::of($k->n);
+    }
+}
+
+map<sku, string> $names = map<sku, string>();
+$names[sku(7)] = 'seven';
+echo $names[sku(7)];        // seven
+```
+
+An `of` for a library's type, declared in your own module outside an extension, works when you call it
+yourself and is not seen by the map. The error says so and points here.
 
 For a type made of parts, fold the parts together with `combine`:
 

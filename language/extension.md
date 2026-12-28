@@ -4,7 +4,8 @@
 
 The catch is the type you want to convert *from* often isn't. `int32` is not yours. A library's `Low` error enum is not yours. You still want `put(7)` to construct your `Quantity`.
 
-**`extension Type { ... }` is `#[implicit]` on a type you do not own.**
+**`extension Type { ... }` is `#[implicit]` on a type you do not own.** It is also the place to give
+such a type an operator or a `hash::of` that generic code should see.
 
 ```echo
 struct Quantity
@@ -165,7 +166,55 @@ Attribute first, then visibility, then the function. `public #[implicit]` is ref
 
 An extension is not inside the type. Private fields stay private. Go through a method the type actually wrote.
 
-## Only conversions
+## Operations for generic code
+
+A generic body finds a type's operations where the type came from. `map<K, V>` calls `hash::of($key)` and
+`$a == $b`, and an instance of it looks in two places: the module that wrote `map`, and the module that wrote
+`K`. Not in yours.
+
+That matters when `K` is a library's type and the library gave it no hash. An `operator ==` or a `hash::of` in
+your own module works where you call it yourself. The map does not see it:
+
+```
+help: 'hash::of(const plain::Key&)' is declared in the module 'main', which a generic instance does not see
+```
+
+Without that rule, one instance would mean two things: yours, and the one another module built over the same
+key type. An extension is how you give the type an operation **every** generic sees. An operator goes in as
+written, and a function of another namespace takes its namespace in its name:
+
+```echo
+struct Key
+{
+    int32 $v;
+}
+
+extension Key
+{
+    operator (const Key& $a) == (const Key& $b) : bool
+    {
+        return $a->v == $b->v;
+    }
+
+    public function hash::of(const Key& $k) : uint64
+    {
+        return hash::of($k->v);
+    }
+}
+
+map<Key, string> $names = map<Key, string>();
+$names[Key(1)] = 'one';
+echo $names[Key(1)];        // one
+```
+
+The extended type has to be one of the parameters: the operation is anchored on it. An operation on a
+standard library type is refused, because it would reach into the standard library's own instances. Wrap the
+type in one of yours instead.
+
+Two declarations of one operation for one type are a compile error, wherever they are, same as
+conversions. Keep extensions in small files of their own: editing one rebuilds every module.
+
+## What it cannot hold
 
 A plain method, a constructor, a property: declare those on the type.
 
@@ -180,7 +229,7 @@ extension Buffer
         return 'buffer';
     }
 }
-// error: an 'extension' block holds conversions, and this is a method
+// error: an 'extension' block holds conversions, operators and functions of another namespace, and this is a method
 ```
 
 It names a struct, a class, or an enum. Not a primitive, not an interface, not an `extern struct`, not a generic.
@@ -191,3 +240,4 @@ It names a struct, a class, or an enum. Not a primitive, not an interface, not a
 - [Try](/language/try) for passing a converted failure up.
 - [Casts](/language/casts) for `$x as T`, which finds the same conversion.
 - [Visibility](/language/visibility) for `public` / `internal` / `private`.
+- [Modules](/projects/modules) for what a module can see.

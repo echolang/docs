@@ -88,7 +88,7 @@ float $c = 3.0f;    // float32
 There are no others. No `double`, no `byte`, no `char`, no `short`, no `long`. `int` is `int32` everywhere
 and is not the machine word.
 
-`numeric`, `integer`, `signed`, `unsigned` and `floating` look like they belong on this list and
+`numeric`, `integer`, `signed`, `unsigned`, `floating` and `plain` look like they belong on this list and
 don't. They are generic constraint aliases, usable only in a type parameter's constraint, never as the type of
 a variable. See [Generics](/language/generics).
 
@@ -199,7 +199,19 @@ echo "\u{1F600}";       // 😀
 ```
 
 There is no `\a`, `\b`, `\f` or `\v`, and no unbraced `\uXXXX`. Anything else after a backslash is an error,
-not a passthrough. String literals are validated as UTF-8 at compile time.
+not a passthrough. String literals are validated as UTF-8 at compile time. So `"\x86"` alone is refused: one byte
+above `\x7F` is half a character. Bytes that are not text are built, not written:
+
+```echo
+string $der = '';
+$der->push(0x30);
+$der->push(0x86);
+
+array<uint8> $vector = [0x30, 0x86, 0x02, 0x01];
+```
+
+A `string` holds whatever bytes are pushed onto it. Only a literal promises UTF-8, and
+`std::embed::bytes` reads a file that is not text.
 
 ## Conversions
 
@@ -255,11 +267,11 @@ The one warning:
 ```echo
 float32 $pi = 3.14;
 // warning: This operation results in a loss of precision: The literal '3.14' is stored in 32bit float
-//          which will result in the effctive value 3.14
+//          which will result in the effective value 3.14
 ```
 
-Yes, `effctive`. Writing `3.14f` makes the warning go away, because then the literal was a `float32` to begin
-with and no precision was lost on the way in.
+Writing `3.14f` makes the warning go away: the literal was a `float32` to begin with, so nothing
+was lost on the way in.
 
 ### Variables
 
@@ -270,7 +282,7 @@ Every conversion in this table happens silently, at runtime, between variables:
 | narrower int | wider int | sign-extends if the **source** is signed, zero-extends if it is unsigned |
 | wider int | narrower int | truncates |
 | int | float | converted, may lose precision |
-| float | int | truncates toward zero |
+| float | int | truncates toward zero, and stops at the integer's own limits |
 | `float64` | `float32` | rounded |
 | `bool` | int | `1` or `0` |
 | int or float | `bool` | `true` when the value is not zero |
@@ -283,6 +295,22 @@ echo $small;            // 705032704
 float64 $pi = 3.14159265358979;
 float32 $f = $pi;
 echo $f;                // 3.141593
+```
+
+A float that does not fit its integer becomes the nearest value that does, and a NaN becomes `0`. That is
+the same answer in every build and on every machine:
+
+```echo
+float64 $x = 300.7;
+uint8 $byte = $x;
+echo $byte;             // 255
+
+$x = -1.0;
+$byte = $x;
+echo $byte;             // 0
+
+$x = 1000000000000.0;
+echo $x as int32;       // 2147483647
 ```
 
 The type checker deliberately does not look at primitive-to-primitive conversions. It refuses conversions

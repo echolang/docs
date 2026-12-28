@@ -757,67 +757,106 @@ button#local-search-btn,
   color: var(--vp-c-text-2);
 }
 
+/* six links do not fit a small tablet at their usual spacing */
+@media (min-width: 768px) and (max-width: 899px) {
+  .VPNavBarMenuLink {
+    padding: 0 6px !important;
+    font-size: 13px !important;
+  }
+
+  .VPNavBarMenuLink.vp-external-link-icon::after,
+  .VPNavBar .DocSearch-Button-Keys {
+    display: none !important;
+  }
+
+  .VPNavBar .VPNavBarAppearance::before,
+  .VPNavBar .VPNavBarSocialLinks::before {
+    margin-inline: 8px !important;
+  }
+}
+
 /* ----------------------------------------------------------------- landing */
 
-/* The front page is a landing page rather than a document: `layout: page` in index.md, one component in
-   theme/components/landing/, and this section. It replaced the block that dressed up VitePress's own
-   `layout: home` — there is no VPHero or VPFeature on the site any more.
+/* The front page: `layout: page` in index.md, one component in theme/components/landing/, and this section.
+   It is dark in both colour modes, so there is one palette, declared on the page class where nothing else on
+   the site can reach it. */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./fonts/ibm-plex-sans-latin.woff2') format('woff2');
+  font-weight: 100 700;
+  font-display: swap;
+}
 
-   The page is dark in **both** colour modes, which is the rule the sidebar already follows, so everything
-   below states one set of colours rather than a light pair and a dark pair. The palette is declared on the
-   page class instead of `:root` so nothing outside the landing page can reach it by accident. */
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./fonts/jetbrains-mono-400-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
 .Layout.eco-landing {
-  --eco-ink-ground: #06080c;
-  --eco-ink-band: #080b11;
-  --eco-ink-surface: #0a0e15;
-  --eco-ink-sunken: #070a10;
+  --land-ground: #090a0e;
+  --land-raised: #12151b;
+  --land-line: #1f242c;
+  --land-line-strong: #2b323b;
 
-  --eco-ink-line: rgb(255 255 255 / 0.09);
-  --eco-ink-line-soft: rgb(255 255 255 / 0.07);
-  --eco-ink-line-strong: rgb(255 255 255 / 0.14);
+  --land-text: #e3e8ee;
+  --land-muted: #a4adb9;
+  --land-quiet: #8b95a3;
+  --land-link: #6fc0ff;
 
-  --eco-ink-bright: #e6edf5;
-  --eco-ink-code: #c6d2e0;
-  --eco-ink-muted: #9aa8ba;
-  --eco-ink-dim: #6f7d8f;
-  --eco-ink-dimmer: #5f6e80;
-  --eco-ink-faint: #3d4c5e;
-  --eco-ink-faintest: #4d5a6b;
+  /* a step below the brand blue: white on #008efc is too faint for a small label */
+  --land-action: #0074d4;
+  --land-action-hover: #0067bd;
 
-  /* Two accents the slate ramp has no answer for: the shell prompt / "this is fine" green, and the colour a
-     diagnostic is printed in. */
-  --eco-ink-green: oklch(0.82 0.19 140);
-  --eco-ink-rose: #ff92a8;
+  --land-bad: #ff9c94;
+  --land-good: #a9cbb9;
 
-  background-color: var(--eco-ink-ground);
-  color: var(--eco-ink-bright);
+  --land-display: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --land-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --vp-font-family-mono: var(--land-mono);
+
+  /* the page's side margin, in step with the nav bar, and the space right of the centre line */
+  --land-edge: max(2rem, calc((100vw - 86rem) / 2));
+  --land-gutter: 3rem;
+
+  background-color: var(--land-ground);
+  color: var(--land-text);
+  color-scheme: dark;
 }
 
-/* `layout: page` gives VPContent full width already; all it needs is the ground behind it, because the
-   sections paint their own bands and the gaps between them would otherwise show light-mode white. */
-.eco-landing .VPContent {
-  background-color: var(--eco-ink-ground);
-}
-
-/* The nav bar's light-mode treatment fills the wordmark column white, which over a dark landing page is a
-   white block in the corner. On this page the header takes its dark treatment in both modes — the same
-   thing the sidebar does, for the same reason. */
-.eco-landing .VPNavBar.top {
-  background-color: transparent !important;
-  box-shadow: none;
-}
-
-.eco-landing .VPNavBar:not(.top) {
-  background-color: rgb(6 8 12 / 0.95) !important;
-  box-shadow: none;
-  border-bottom: 1px solid var(--eco-ink-line-soft);
-}
-
-@supports (backdrop-filter: blur(0)) {
-  .eco-landing .VPNavBar:not(.top) {
-    background-color: rgb(6 8 12 / 0.78) !important;
-    backdrop-filter: blur(14px);
+@media (max-width: 640px) {
+  .Layout.eco-landing {
+    --land-edge: 1.25rem;
   }
+}
+
+.eco-landing ::selection {
+  background: #0a4a80;
+  color: #fff;
+}
+
+.eco-landing :focus-visible {
+  outline: 2px solid var(--land-link);
+  outline-offset: 3px;
+}
+
+/* the phone's second bar holds an outline, and this page has none */
+.eco-landing .VPLocalNav {
+  display: none;
+}
+
+.eco-landing .VPContent {
+  background-color: var(--land-ground);
+}
+
+/* the nav bar takes its dark treatment in both modes here, like the page under it */
+.eco-landing .VPNavBar,
+.eco-landing .VPNavBar.top,
+.eco-landing .VPNavBar:not(.top) {
+  background-color: var(--land-ground) !important;
+  box-shadow: none;
+  border-bottom: 1px solid var(--land-line-strong);
 }
 
 html:not(.dark) .eco-landing .VPNavBar .title {
@@ -827,107 +866,104 @@ html:not(.dark) .eco-landing .VPNavBar .title {
 html:not(.dark) .eco-landing .VPNavBarTitle .title,
 html:not(.dark) .eco-landing .VPNavBarMenuLink,
 html:not(.dark) .eco-landing .VPSocialLink {
-  color: var(--eco-ink-bright);
+  color: var(--land-text);
 }
 
 html:not(.dark) .eco-landing .VPNavBarMenuLink:hover {
   color: #fff;
 }
 
+html:not(.dark) .eco-landing .VPNavBarHamburger .top,
+html:not(.dark) .eco-landing .VPNavBarHamburger .middle,
+html:not(.dark) .eco-landing .VPNavBarHamburger .bottom {
+  background-color: var(--land-text);
+}
+
 html:not(.dark) .eco-landing #local-search button {
-  background: rgb(255 255 255 / 0.04);
-  box-shadow: inset 0 0 0 1px var(--eco-ink-line);
-  color: var(--eco-ink-dim);
+  background: var(--land-raised);
+  box-shadow: inset 0 0 0 1px var(--land-line-strong);
+  color: var(--land-quiet);
 }
 
-/* Links inside the landing copy. The doc pages underline with an inset box-shadow; here the surfaces are
-   busier and a plain brand-coloured link reads better against them. */
-.eco-landing a {
-  color: var(--eco-brand-400);
-}
+@media (max-width: 767px) {
+  html:not(.dark) .eco-landing #local-search button {
+    background: none;
+    box-shadow: none;
+  }
 
-.eco-landing a:hover {
-  color: #9ad4ff;
-}
-
-/* --------------------------------------------------- landing code snippets */
-
-/* Every window's `<pre>`. It is styled here rather than in CodeWindow.vue because the snippet has to be
-   authored inside a `<pre>` in the *consuming* template — Vue only preserves whitespace inside a `<pre>` it
-   can see, and slot content authored elsewhere arrives condensed onto one line. */
-.eco-landing pre.eco-code {
-  margin: 0;
-  padding: 1.375rem 1.5rem;
-  background: transparent;
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.875rem;
-  line-height: 1.9;
-  color: var(--eco-ink-code);
-  white-space: pre;
-  overflow-x: auto;
-}
-
-/* The PHP block in the contrast section is not Echo and is deliberately not coloured — it is the "before". */
-.eco-landing pre.eco-code.is-foreign {
-  color: #8b98a8;
-  font-size: 0.84375rem;
-  line-height: 1.85;
-}
-
-@media (max-width: 640px) {
-  .eco-landing pre.eco-code {
-    padding: 1.125rem 1rem;
-    font-size: 0.8125rem;
+  html:not(.dark) .eco-landing #local-search button .vp-icon {
+    color: var(--land-text);
+    background-color: currentColor;
   }
 }
 
-/* The token colours, one set for every window on the page. These are the colours theme/shiki-echo.ts gives a
-   real fenced block, so a snippet on the front page and the same snippet on a doc page look alike.
-
-   `.f` is a separate class from `.t` even though this palette gives them one colour: the design these came
-   from colours functions apart from types, and keeping the distinction in the markup means adopting that is
-   editing the four values below rather than every snippet. */
-.eco-landing pre.eco-code .k {
-  color: #cbd5e1;
+.landing a {
+  color: var(--land-text);
+  text-decoration: underline;
+  text-decoration-color: #56606d;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition: color 0.2s, text-decoration-color 0.2s;
 }
 
-.eco-landing pre.eco-code .t,
-.eco-landing pre.eco-code .f {
-  color: #f472b6;
+.landing a:hover {
+  color: var(--land-link);
+  text-decoration-color: currentColor;
 }
 
-.eco-landing pre.eco-code .s {
-  color: #66bbfd;
-}
-
-.eco-landing pre.eco-code .c {
-  color: #94a3b8;
-}
-
-.eco-landing pre.eco-code .p {
-  color: #64748b;
-}
-
-/* Not a token: the annotation on the line a snippet is showing you gets refused. */
-.eco-landing pre.eco-code .x {
-  color: var(--eco-ink-rose);
-}
-
-/* Inline code inside landing prose. The doc pages wrap it in literal backticks; a marketing page does not
-   want those, and it has no surface of its own here either. */
-.eco-landing code {
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.9em;
-  background: none;
+.landing code {
   padding: 0;
+  background: none;
+  font-family: var(--land-mono);
+  font-size: 0.9em;
+  font-variant-ligatures: none;
   color: inherit;
 }
 
-.eco-landing code::before,
-.eco-landing code::after {
+.landing code::before,
+.landing code::after {
   content: none;
 }
 
-.eco-landing code.bright {
-  color: var(--eco-ink-bright);
+/* what you write, and what comes back */
+.landing .eco-sample pre,
+.landing .eco-output {
+  margin: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #3a434f transparent;
+  background: none !important;
+  font-family: var(--land-mono);
+  font-size: 0.875rem;
+  font-variant-ligatures: none;
+  line-height: 1.75;
+  white-space: pre;
+}
+
+.landing .eco-sample code {
+  font-size: inherit;
+}
+
+.landing .eco-output {
+  color: var(--land-muted);
+  white-space: pre-wrap;
+}
+
+.landing .eco-output .typed {
+  color: var(--land-quiet);
+}
+
+.landing .eco-output .bad {
+  color: var(--land-bad);
+}
+
+.landing .eco-output .good {
+  color: var(--land-good);
+}
+
+@media (max-width: 640px) {
+  .landing .eco-sample pre,
+  .landing .eco-output {
+    font-size: 0.78125rem;
+  }
 }

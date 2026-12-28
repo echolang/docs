@@ -17,8 +17,8 @@ $sgc->lock();
 echo $sgc->lockedChevrons;     // 1
 ```
 
-Same syntax, same constructors, same methods, same `const function`. Field defaults, `$name:`, labels, and
-`init` work the same. [Structs](/language/structs) is that chapter. **The semantics are the opposite.** A
+Same syntax, same constructors, same methods, same `const function`. Field defaults, `$name:`, labels,
+promoted parameters, and `init` work the same. [Structs](/language/structs) is that chapter. **The semantics are the opposite.** A
 struct is a value that gets copied. A class lives on the heap, is reference counted, and assigning it hands
 out another name for the same object:
 
@@ -419,7 +419,8 @@ echo "done";
 Both destructors run. The forward edge owns, the backward edge watches, and the counts reach zero in order.
 
 Note the `&` on `$outbound->origin = &$sgc`. The destination decides that this is a weak reference, and the
-`&` is how you write taking a reference to something you don't intend to own.
+`&` is how you write taking a reference to something you don't intend to own. A `weak<T>` parameter is such a
+destination too: `watch(&$sgc)`.
 
 ### Using one
 
@@ -439,7 +440,8 @@ Stargate $stillThere = guard strong($watcher) else { die("gate is gone"); }
 echo $stillThere->lockedChevrons;     // 7
 ```
 
-`strong` is a free function, not a method: `strong($watcher)`, not `$watcher->strong()`.
+`strong` is a free function, not a method: `strong($watcher)`, not `$watcher->strong()`. A statement may start with it,
+`strong($watcher)?->dial();`.
 
 For convenience the three optional forms accept a `weak<T>` directly and do the upgrade for you:
 

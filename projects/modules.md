@@ -20,7 +20,7 @@ and compiles what it matched.
 A manifest has a closed list of ten names. Misspell one and you get the list back:
 
 ```
-module.eco:2: unknown manifest attribute 'source', expected one of: module, version, depends, sources, target, link, cc, build_dir, requires, hook
+module.eco:2: unknown manifest attribute 'source', expected one of: module, version, depends, sources, target, link, cc, build_dir, requires, hook, workspace, proofs, interface
 ```
 
 A name with a namespace the compiler doesn't own is not on that list and is not refused.
@@ -36,6 +36,7 @@ See [Packages](/projects/packages).
 | `#[requires: "lib" { version:, source: git "..." }]` | a package, optionally `org/name`. epm puts it in `vendor/`; the compiler resolves the name. See [Packages](/projects/packages) |
 | `#[target: exe { ... }]` | a program this module produces. See [More than one program](#several-programs). `install: true` marks it for [`echoc install`](#on-your-path), `public: true` offers it to the modules that depend on this one. See [Tools and hooks](/projects/tools) |
 | `#[target: lib { name: ... }]` | a program with no entry. A `.dylib` / `.so` / `.dll` on the host, a reactor on wasi. The surface is `#[export]`. See [Libraries and plugins](/projects/libraries) |
+| `#[target: framework { name: ..., abi: ... }]` | a shared library Echo programs link: `libname.so.1`, `libname.1.dylib`. A module depending on it links the image instead of compiling the module in. See [Frameworks](/projects/libraries#frameworks) |
 | `#[target: test] { ... }` | and what belongs to that target alone. See [A target can have things of its own](#target-scopes) |
 | `#[link: lib "m"]` | a native library this module needs. See [Linking](/projects/linking) |
 | `#[cc: sources "c/*.c"]` | C sources that ship beside the Echo. See [C interop](/projects/c-interop) |
@@ -326,10 +327,18 @@ A path module's `#[requires:]` come along too. The compiler looks them up in the
 
 ## Order and cycles
 
-Modules are parsed one at a time, each one completely before the next starts. So a module may name symbols
-from any module parsed before it, and none from the ones after.
+A module sees itself, the standard library, and every module it depends on, directly or through another
+dependency. Nothing else exists for it, wherever it lands in the order: a module you did not depend on cannot
+be named, cannot add an overload to a call you make, and cannot hide one.
 
-Two consequences.
+```
+'rbase::one()' is declared in the module 'reachbase', which the module 'reachstray' does not depend on, so it cannot name it. Add 'reachbase' to the '#[depends:]' or '#[requires:]' of 'reachstray'.
+```
+
+That is also what a module's cache key is made of. See [Cache keys](#cache-keys).
+
+Modules are parsed one at a time, each one completely before the next starts, dependencies first. Two
+consequences.
 
 The first is that **declaration order inside a module does not matter.** Three parse passes run over every
 file before the next pass starts, so a function may call one declared further down, or in a file that sorts
@@ -439,6 +448,11 @@ Touch a file in `geometry` and it tells you which one:
   plotter  496a3a541ce2d7aa  miss  (the program itself is never cached)
 ```
 
+A module's key holds its sources, the *interfaces* of the modules before it, every file in the
+program that declares an `extension`, and `--define`. Edit the inside of an ordinary function in
+`units` and only `units` is rebuilt. Change a signature, add a declaration or touch a generic, and
+the modules that depend on `units` are rebuilt with it.
+
 The program itself is never stored, because its unit is where the C `main` is created. Everything below it is.
 
 The *binary* is a different story. When nothing a program is built from has moved, `echoc build` and
@@ -446,8 +460,8 @@ The *binary* is a different story. When nothing a program is built from has move
 Delete the binary, edit a source, or ask for a `-p` dump, and it does the work. See
 [It isn't rebuilt every time](/projects/tools#rebuilds).
 
-**A module's object is a function of its own sources and its dependencies' keys, and never of who is using
-it.** A library built beside two different applications produces the same bytes both times. If that weren't
+**A module's object is a function of its own sources and the interfaces of the modules before it, and never
+of who is using it.** A library built beside two different applications produces the same bytes both times. If that weren't
 true the cache would be unsound rather than merely unhelpful, and a stale object would be a wrong program
 instead of a slow build.
 

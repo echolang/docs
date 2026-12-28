@@ -190,7 +190,9 @@ $name->append("Abydos");
 
 mem::init<string>($slots:$[0], $name);          // the slot held nothing, so nothing is ended
 
-echo $slots:$[0];                               // Abydos
+unsafe {
+    echo $slots:$[0];                           // Abydos, read through a borrow of the slot
+}
 
 string $out = mem::take<string>($slots:$[0]);   // the slot stops being an owner
 echo $out;                                      // Abydos
@@ -251,7 +253,21 @@ echo $back;                                         // 1.000000
 
 `ptr<uint32>(&$x)` would give you a second typed path to a live `float32`, and every access through it is a
 promise you have to make with `unsafe`. This gives you a *value* instead, and nothing else names that
-storage, so there is nothing to promise. It needs no `unsafe` and could not honestly be written to need one.
+storage, so there is nothing to promise.
+
+`To` has to be [`plain`](/language/generics#shorthands): a number, or a struct of numbers, where any bytes are a
+value. A pointer, a `bool` or an enum is not. For those there is `mem::assume_bits`, the same cast as an
+[`unsafe function`](/memory/unsafe#unsafe-functions), where you promise that these bytes are one:
+
+```echo
+int32 $n = 5;
+usize $address = mem::bit_cast<usize, ptr<int32>>(&$n);
+
+unsafe {
+    ptr<int32> $again = mem::assume_bits<ptr<int32>, usize>($address);
+    echo $again;                                    // 5
+}
+```
 
 Both type parameters are spelled out because Echo binds a generic's type arguments all or none, and `To` is
 the one it cannot work out for you. The two types must be the same size, and a mismatch is a failed
@@ -332,16 +348,20 @@ a second value already holds it. `mem::buffer<T>` says both:
     $store->resize(4);
     echo $store->capacity();            // 4
 
-    $store->put(0, 42);
+    unsafe {
+        $store->put(0, 42);
 
-    slice<int32> $window = $store->sub(0, 1);
-    echo $window->get(0);               // 42
+        slice<int32> $window = $store->sub(0, 1);
+        echo $window->get(0);           // 42
+    }
 }   // the allocation goes back here
 ```
 
 It is deliberately not a container. It has no length, no bounds check and no iteration, because how many of
-its slots are live is its *owner's* business. `at()` and `sub()` are both unchecked: capacity is the only
-bound a buffer could test, and that is the bound that passes for exactly the reads that are wrong.
+its slots are live is its *owner's* business. Capacity is the only bound a buffer could test, and that is the
+bound that passes for exactly the reads that are wrong. So everything that reaches a slot is an
+[`unsafe function`](/memory/unsafe#unsafe-functions): `at`, `sub`, `take`, `put`, `copy` and `move`. You promise that the
+index is below `capacity()`, and that a slot you read holds a value.
 
 What it does have is **exactly one owner, enforced.** A buffer cannot be copied:
 
@@ -389,7 +409,7 @@ which is why `atomic<T>` keeps the slot private. [Atomics](/memory/atomics) is t
 | `free<T>(ptr<T> $p) : void` | releases it. freeing `null` is a no-op |
 | `copy<T>(ptr<T> $dst, ptr<T> $src, usize $count) : void` | the regions must not overlap |
 | `move<T>(ptr<T> $dst, ptr<T> $src, usize $count) : void` | the regions may overlap |
-| `zero<T>(ptr<T> $p, usize $count) : void` | fills `$count` elements with zero bytes |
+| `zero<T : plain>(ptr<T> $p, usize $count) : void` | fills `$count` elements with zero bytes |
 | `size<T>() : usize` | allocation stride in bytes, a compile-time constant |
 | `align<T>() : usize` | required alignment in bytes, a compile-time constant |
 | `is_trivially_copyable<T>() : bool` | true when a copy is a byte copy and nothing else |
@@ -400,7 +420,8 @@ which is why `atomic<T>` keeps the slot private. [Atomics](/memory/atomics) is t
 | `find_byte(ptr<const uint8>, uint8, usize) : usize` | offset of that byte, or `$bytes` when it is not there. libc `memchr` |
 | `take<T>(T& $place) : T` | hands the value over and empties the place |
 | `init<T>(T& $place, T $value) : void` | stores into a place that holds nothing |
-| `bit_cast<To, From>(From $value) : To` | the bits, read as another type of the same size |
+| `bit_cast<To : plain, From>(From $value) : To` | the bits, read as another type of the same size |
+| `unsafe assume_bits<To, From>(From $value) : To` | the same for a `To` not every byte pattern is |
 | `refs<T>(T& $handle) : usize` | references naming the object. 0 for null |
 | `weaks<T>(T& $handle) : usize` | handles needing the block to stay readable. 0 for null |
 | `live_allocations() : usize` | allocations still outstanding. needs `--track-allocations` |

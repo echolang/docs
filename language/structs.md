@@ -339,6 +339,30 @@ ZPM $module = ZPM(75.0f);
 echo $module->charge;       // 0.750000
 ```
 
+### Promoted parameters
+
+When the arguments *are* the fields, write a visibility word on the parameter. That declares the
+property and seats it. Mix freely with ordinary parameters:
+
+```echo
+struct Chevron
+{
+    constructor(public int32 $symbol, int32 $n)
+    {
+        $this->symbol = $symbol % $n;
+    }
+}
+
+echo Chevron(45, 39)->symbol;     // 6
+```
+
+`$symbol` is a field. `$n` is not. `public`, `private`, and `internal` all work, and `const` on the
+type is a const field: `constructor(public const float64 $x, public const float64 $y) {}`.
+[Visibility](/language/visibility) is the rest of `private`.
+
+Nothing written is not promotion. `constructor(int32 $percent)` stays a parameter, even if a field
+`$percent` already exists.
+
 `$this` inside a constructor is a local being filled in, not a receiver that already exists. There is no
 `return` at the end: the constructor returns the built value implicitly.
 
@@ -568,6 +592,9 @@ struct Log
 
 echo Log::$prefix;          // gate
 ```
+
+A destructor that runs down there and reaches for a static that already went stops the program with
+`a static was read after it was torn down`.
 
 `die`, a failed `assert` and `std::env::exit` stop the program without running those teardowns, which is the
 same thing they already do to values in scope.
@@ -866,7 +893,8 @@ entirely. [Visibility](/language/visibility) is the whole of that.
 
 A private property may own something, an `array`, a `string`, another struct that owns one, and hiding it is
 usually the point: what a type keeps behind `private` is normally exactly what it has an invariant about. You
-pay nothing for it. The compiler writes the teardown from inside the type, so the destructor reaches a
+pay nothing for it. To have the compiler hold the type to that invariant, state it as a law in its body, see
+[A type's invariant](/language/laws#a-type-s-invariant). The compiler writes the teardown from inside the type, so the destructor reaches a
 property that no caller can name.
 
 ## Interfaces

@@ -64,6 +64,47 @@ $c;             // error: the type was unknown at declaration
 $c = 25;
 ```
 
+Until you assign it, a variable holds its type's zero: `0`, `false`, `0.0`, `null`, and a struct of those.
+You can rely on that:
+
+```echo
+int32 $total;
+echo $total;    // 0
+```
+
+Not every type has a zero. An enum whose cases start at 1 has none, and neither does a struct
+holding a `T&`, an object, or a function to call. You can still declare it first and assign it
+later. Reading it before you do is an error:
+
+```echo
+enum Gate : int32
+{
+    case open = 1;
+    case shut = 2;
+}
+
+function pick(bool $on) : Gate
+{
+    Gate $gate;
+
+    if ($on) {
+        $gate = .open;
+    } else {
+        $gate = .shut;
+    }
+
+    return $gate;       // fine: assigned on both paths
+}
+```
+
+<!-- verify: skip -->
+```echo
+Gate $gate;
+echo $gate->value();    // error: '$gate' is read before it is assigned
+```
+
+A struct like that is assigned whole, not one field at a time.
+
 ## The type never changes
 
 This is the part that catches people.
@@ -175,6 +216,19 @@ if ($ready) {
 }
 
 echo $inner;    // error: $inner does not exist here
+```
+
+There is no second variable of the same name in there. Write a type in front of a name the block can already see,
+and you assign the one you have:
+
+```echo
+int32 $i = 5;
+
+{
+    int32 $i = 1;
+}
+
+echo $i;        // 1
 ```
 
 A `for` loop's variable belongs to the loop:

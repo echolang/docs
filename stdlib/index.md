@@ -51,7 +51,7 @@ echo std::math::sqrt(9.0);      // 3.000000
 echo std::env::argc() > 0;      // 1
 ```
 
-`std::math::`, `std::env::`, `std::fs::`, `std::io::`, `std::process::`, `std::embed::`, `std::src::`, `std::thread::`, `std::time::` and `std::dynlib::`.
+`std::math::`, `std::env::`, `std::fs::`, `std::io::`, `std::process::`, `std::embed::`, `std::src::`, `std::thread::`, `std::time::`, `std::dynlib::` and `std::framework::`.
 
 ## Nothing in the library is special-cased
 
@@ -153,12 +153,13 @@ echo $c->bump(5);       // 7
 | `std::fs::` | `opendir`, `dir`, `dirent`, `mkdir`, `rmdir` | [Directories](/stdlib/io/directories) |
 | `std::io::` | a buffered `reader` and `writer`, and the two pipe ends `pipe_reader` / `pipe_writer` | [Readers and writers](/stdlib/io/buffering) |
 | `std::math::` | constants and the numeric functions | [Math](/stdlib/math) |
-| `std::env::` | arguments, environment, directories, `exit` | [Environment](/stdlib/env) |
+| `std::env::` | arguments, environment, directories, `exit`, `signal::trap` | [Environment](/stdlib/env) |
 | `std::process::` | `command`, `child`, `group` / `stop`, `exit_status`, `output`, `stdin` / `stdout` / `stderr` | [Processes](/stdlib/process) |
 | `std::thread::` | `spawn`, `handle`, `task<T>`, `mutex<T>`, `once` | [Threads](/stdlib/thread) |
 | `std::dynlib::` | `library`, `load`, `address` | [Dynamic libraries](/stdlib/dynlib) |
 | `std::time::` | `duration`, `instant`, `timestamp`, `sleep` | [Time](/stdlib/time) |
 | `std::src::` | `location`, `here()`, `caller()` | [Errors and panics](/language/errors-and-panics) |
+| `std::framework::` | `available()` | [Frameworks](/projects/libraries#shipping-one) |
 
 ## Next
 

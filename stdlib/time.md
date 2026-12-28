@@ -34,8 +34,9 @@ echo $d->as_millis();        // 1500
 std::time::sleep(.millis(1));
 ```
 
-`secs`, `millis`, `micros`, `nanos`, `mins`, `hours`, and `zero`. All take `int64`. Arithmetic and
-comparison are ordinary operators, operands by value (16 bytes, trivially copyable):
+`secs`, `millis`, `micros`, `nanos`, `mins`, `hours`, and `zero`. All take `int64`. Arithmetic is
+ordinary operators with operands by value (16 bytes, trivially copyable), and comparison takes them
+by `const` borrow:
 
 ```echo
 use std::time;
@@ -53,6 +54,20 @@ echo $a > $b;                    // 1
 `*` and `/` on the right are `int64`. Division truncates toward zero in whole nanoseconds. Both are
 only meaningful within about plus or minus 292 years, the same bound as `as_nanos()`. Past that the
 nanosecond count wraps, because it is an `int64`.
+
+`duration`, `instant` and `timestamp` are all `contract::comparable`, so an array of any of them
+has `sort()`. The order is a proven one: the standard library's own `echoc test --prove` checks that `<` is
+irreflexive and transitive and that `<=`, `!=` and the rest agree with it, for every value. See
+[Laws](/language/laws).
+
+```echo
+use std::time;
+
+array<time::duration> $waits = [.secs(3), .millis(1500), .zero()];
+$waits->sort();
+
+echo $waits[0] == time::duration::zero();     // 1
+```
 
 ## Negative durations
 

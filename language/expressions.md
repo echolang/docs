@@ -85,10 +85,14 @@ Lower number binds tighter. This is C's table with one deliberate repair.
 | 80 | `^` | left |
 | 90 | `\|` | left |
 | 97 | `??` | right |
-| 100 | `<` `>` `<=` `>=` `==` `!=` | left |
+| 100 | `<` `>` `<=` `>=` `==` `!=` `===` `!==` | left |
 | 110 | `&&` | left |
 | 120 | `\|\|` | left |
+| 125 | `==>` `<==>` | right |
 | 130 | `=` | right |
+
+`===`, `!==`, `==>` and `<==>` exist only in a law or a proof. [Laws](/language/laws#writing-a-claim)
+covers them.
 
 The repair is the bitwise trio. In C, `a & b == c` parses as `a & (b == c)`, which is nobody's intent and
 has been quietly costing people afternoons since 1972. Here `&` binds tighter than `==`:
@@ -229,8 +233,9 @@ int32 $small = $big;
 echo $small;        // 705032704
 ```
 
-No error, no warning, just a truncated number. Same for floats, and same for signedness. This is C's
-behaviour and I have never once been glad about it. Narrowing should need something explicit, and that is
+No error, no warning, just a truncated number. Same for signedness. A float going into an integer is the
+polite one, it [stops at the integer's limits](/reference/primitive-types#variables) instead of wrapping.
+This is C's behaviour and I have never once been glad about it. Narrowing should need something explicit, and that is
 on [the list](/reference/limitations).
 
 Until then: the literal check is the only check you get.

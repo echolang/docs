@@ -1,0 +1,9 @@
+use http::{Server, Request, Response};
+
+$app = Server();
+
+$app->get('/', function(Request $req) : Response {
+    return .ok(text: 'Echo!');
+});
+
+$app->listen('127.0.0.1', 8080);

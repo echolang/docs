@@ -1,0 +1,11 @@
+function slug(const string& $title) : string
+{
+    $words = str::split(str::lower(str::trim($title)), ' ');
+    return str::join($words, '-');
+}
+
+test makes_a_title_fit_for_a_url
+{
+    assert(slug('Hello World') == 'hello-world');
+    assert(slug('  Pizza in Zürich ') == 'pizza-in-zürich');
+}

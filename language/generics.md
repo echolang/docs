@@ -189,7 +189,7 @@ says what `T` must be able to do.
 
 ### Shorthands
 
-Five names cover the numeric cases, and they are not interfaces, just built-in vocabulary:
+These names are not interfaces, just built-in vocabulary:
 
 | Constraint | Accepts |
 |---|---|
@@ -199,6 +199,7 @@ Five names cover the numeric cases, and they are not interfaces, just built-in v
 | `unsigned` | unsigned integers |
 | `floating` | `float32` and `float64` |
 | `class` | any class, including a generic instantiation such as `Box<int32>` |
+| `plain` | any type where every byte pattern is a value |
 
 ```echo
 function double<T : numeric>(T $value) : T
@@ -222,7 +223,7 @@ echo halve(1.5);
 // error: Type parameter 'T' of 'halve' is constrained to 'integer' but was given 'float64'
 ```
 
-`class` is the one of these that is not a closed list. There is no finite set of classes to expand, so it
+`class` and `plain` are the two that are not a closed list. There is no finite set of classes to expand, so it
 asks "is this a class": a `Box<int32>` counts, a `struct` does not. A struct that wants in is wrapped in a
 class, not admitted as itself.
 
@@ -240,6 +241,36 @@ function id<T : class>(T $value) : T
 echo id(Handle(7))->n;      // 7
 echo id(1);
 // error: Type parameter 'T' of 'id' is constrained to 'class' but was given 'int32'
+```
+
+`plain` is for functions that make a `T` out of bytes: a file you mapped, a buffer C filled. Integers and floats
+are plain, and so are vectors, inline arrays and structs of them. So is an enum with a
+[leftover case](/language/enums) and no payload, which has a case for every integer.
+
+```echo
+struct Header
+{
+    uint32 $magic;
+    uint32 $size;
+}
+
+function read<T : plain>(ptr<const uint8> $from) : T
+{
+    T $out;
+    mem::copy<uint8>(ptr<uint8>(&$out), $from, mem::size<T>());
+
+    return $out;
+}
+```
+
+Not plain: any other enum, a `bool`, a pointer or a handle, a `T?`, and anything that owns something or holds one
+of those. Bytes that aren't a value of those break the program far away from here, so the compiler says why
+instead:
+
+```echo
+echo mem::bit_cast<bool, uint8>(2);
+// error: Type parameter 'To' of 'bit_cast' is constrained to 'plain' but was given 'bool': a 'bool' is one of
+//        its own values and nothing else, so not every byte pattern is one
 ```
 
 ## Constructing `T`

@@ -158,6 +158,8 @@ echo $sgc->downstream?->id ?? -1;       // -1
 ```
 
 The result is nullable, which is why `?? -1` is doing real work in both examples rather than decorating them.
+A `const` on the way in stays on the way through: what `->` may not change, `?->` may not change either.
+
 An already-nullable continuation is not wrapped twice, so `$a?->maybeB()` is one `B?` and not a `B??`.
 
 A chain that ends in a call is a statement, the same way `$n->close();` is. Absence skips the call:
@@ -563,6 +565,9 @@ echo !$watcher;                         // 0
 The upgrade is balanced: the reference exists for the duration of the read and is given back afterwards, so
 none of those forms quietly extends the object's life past the statement. A `guard` is the exception on
 purpose, since the whole point is that the binding lives on.
+
+`$watcher == null` asks something else: whether the reference names an object at all. It answers false for one
+whose object is gone, so ask with one of the forms above.
 
 What you can't do is read a weak reference directly. `$watcher->lockedChevrons` is refused, and the message
 tells you to upgrade it first. [Classes](/language/classes) covers why weak references exist at all.

@@ -387,6 +387,11 @@
 		"declarations": {
 			"patterns": [
 				{
+					"comment": "'law' and 'axiom' are contextual: a declaration's head, never 'law::' or '$law'. Ahead of 'function' it is a modifier.",
+					"name": "storage.type.law.eco",
+					"match": "(?<![\\w$:>])(?:law|axiom)(?=\\s+[A-Za-z_]|\\s*\\{)"
+				},
+				{
 					"comment": "The optional 'as' tail is an extern block renaming a raw C symbol: 'function malloc as raw_alloc(...)'.",
 					"match": "\\b(function)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(as)\\s+([A-Za-z_][A-Za-z0-9_]*))?",
 					"captures": {

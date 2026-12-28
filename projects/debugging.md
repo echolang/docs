@@ -40,7 +40,7 @@ dprint($l);
 It's a compile-time expansion rather than a runtime walk, so the whole shape is known and a static one costs
 a single `printf`. It needs no `-g` and works under `run`.
 
-The catch is the one the debugger has too: `dprint` shows a container's internals, because it has no
+A `T[N]` and a `simd<T, N>` print each of their elements. The catch is the one the debugger has too: `dprint` shows a container's internals, because it has no
 library-specific knowledge either.
 
 ```echo

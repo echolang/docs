@@ -82,7 +82,7 @@ identifiers, and nothing about them collides with `for`, `class`, `enum`, `null`
 |---|---|---|
 | `match` | read which case an enum is holding. An expression, and a statement when its arms are blocks | [Enums](/language/enums) |
 | `echo` | print one value and a newline. A statement, not a function | [Your first program](/guide/first-program) |
-| `unsafe` | open a block where raw storage may be promoted to a typed borrow | [Unsafe](/memory/unsafe) |
+| `unsafe` | open a block where you make a promise the compiler cannot check, or declare a function that asks its caller for one | [Unsafe](/memory/unsafe) |
 
 ## Not reserved
 
@@ -134,13 +134,22 @@ everywhere else:
 - `extension`, at file or namespace scope as `extension Type { ... }`. It holds
   [`#[implicit]`](/reference/attributes#implicit) conversions for a type you do not own. A case or
   a struct can still be named `extension`. [Extension](/language/extension) is the chapter.
+- `law`, at file or namespace scope or in an interface body, as `law name(int32 $a) => $a == $a;`.
+  It states a fact about the program, and everything about laws starts with it: `law halve::below(...)`
+  files a law under the function it verifies, `law { ... }` groups several, and in a type body
+  `law name { ... }` proves a law the type inherits while `unsafe law name '...';` waives one. A
+  function or a variable can still be named `law`. Ahead of `function`, as in
+  `law function sum(string::view $s) : uint64`, it says that only laws call the function and that no
+  program holds it. [Laws](/language/laws) is the chapter.
 - `indirect`, immediately before `case` in an enum body. That case's payload is a heap cell; sibling
   cases stay in the parent. [Enums](/language/enums) is the chapter.
 - `self`, in `self::NAME`, reaching a constant on the enclosing type.
 - `left` and `right`, inside an `operator(45, left)` precedence clause.
-- `numeric`, `integer`, `signed`, `unsigned` and `floating`, as generic constraint aliases.
+- `numeric`, `integer`, `signed`, `unsigned`, `floating` and `plain`, as generic constraint aliases.
 - `where`, after a function's return type, constraining a type parameter already in scope
-  (`function sort() : void where T : contract::comparable<T>`). A function may still be named `where`.
+  (`function sort() : void where T : contract::comparable<T>`), and after a law's parameters, naming
+  what the law assumes (`law lt(int32 $a, int32 $b) where $a < $b => $a <= $b;`). A function may still
+  be named `where`.
 - `construct`, on the last parameter of a function: `construct M $value` gathers constructor
   arguments at the call. A type named `construct` is still a type.
   [Functions](/language/functions#construct) is the chapter.
@@ -163,7 +172,7 @@ above. [Primitive types](/reference/primitive-types) has the full list.
 | `?->` | member access that stops at a `null` | [Nullability](/memory/nullability) |
 | `??` | value on the left, or the right if it is absent | [Nullability](/memory/nullability) |
 | `?` | nullable suffix on a type, as in `int32?` | [Nullability](/memory/nullability) |
-| `=>` | `foreach ($m as $k => $v)`, a map entry, a match arm, and `(params) => expr` | [Closures](/language/closures), [Maps](/collections/maps) |
+| `=>` | `foreach ($m as $k => $v)`, a map entry, a match arm, `(params) => expr`, and a law's claim | [Closures](/language/closures), [Maps](/collections/maps), [Laws](/language/laws) |
 | `:` | return type, attribute value, generic constraint | [Functions](/language/functions) |
 | `:$` | reach the pointer itself rather than what it points at | [Pointers](/memory/pointers) |
 | `&` | a reference, or bitwise and. Whitespace decides, see below | [Pointers](/memory/pointers) |
@@ -171,6 +180,7 @@ above. [Primitive types](/reference/primitive-types) has the full list.
 | `**` | exponentiation | [Expressions](/language/expressions) |
 | `<<` `>>` | shift left, shift right | [Expressions](/language/expressions) |
 | `&&` `\|\|` | logical and, logical or | [Expressions](/language/expressions) |
+| `===` `!==` `==>` `<==>` | same value, not the same value, implies, if and only if. In a law or a proof only | [Laws](/language/laws#writing-a-claim) |
 | `\|` `^` | bitwise or, bitwise xor | [Expressions](/language/expressions) |
 | `~` | bitwise not, prefix-only like `!` | [Expressions](/language/expressions) |
 | `<` `>` | comparison, and the brackets around type arguments | [Generics](/language/generics) |

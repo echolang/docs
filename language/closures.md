@@ -373,7 +373,7 @@ function apply<T>(function<T(T)> $f, T $value) : T
     return $f($value);
 }
 
-echo apply((int32 $a) => $a + 1, 41);      // 42
+echo apply((int32 $a) : int32 => $a + 1, 41);      // 42
 ```
 
 `T` is bound to `int32` by the closure literal and the argument together. See

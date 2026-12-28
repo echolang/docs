@@ -173,10 +173,11 @@ const function room() : usize
 const function data() : ptr<const T>
 function data() : ptr<T>
 function spare() : ptr<T>
-function commit(usize $n) : void
+function commit(usize $n) : void where T : plain
+unsafe function assume_filled(usize $n) : void
 
 function push(T $value) : void
-function slot() : T&
+function slot() : T& where T : plain
 function extend(const array<T>& $other) : void
 function extend(usize $start, usize $count) : void
 function take_from(inout array<T>& $other) : void
@@ -248,6 +249,8 @@ $first = 1;         // the borrow may now point at freed memory
 ```
 
 Reserve up front and the problem goes away, because there is no reallocation left to trip over.
+The same goes for code of yours an array calls while it copies its elements:
+[it must not touch the array](/memory/ownership#code-a-container-calls).
 [Pointers and references](/memory/pointers) covers what a borrow is and how long it is good for.
 A [`stable_array<T>`](/collections/stable-arrays) is the other way out: growth takes another block
 and leaves the seats you already have alone.
@@ -277,8 +280,8 @@ echo $points[1]->y;         // 2
 ```
 
 Neither form *reads* the slot, which is why both are legal where `echo $a[]` is not. They are
-for a `T` that is just bytes. An owning element is `$a[] = $v` or `push`: that seats a value
-into a fresh slot. Writing through `&$a[]` would run a destructor over leftover storage.
+for a [`plain`](/language/generics#shorthands) `T`, a number or a struct of numbers, where any bytes are a value. For
+everything else, an enum, a string, a pointer, use `$a[] = $v` or `push`: that seats a value into the fresh slot.
 
 ## An array owns its elements
 
@@ -425,7 +428,8 @@ One element is still `$a[] = mv $x` or `push(mv $x)`. `$a[] = mv $s` on a foreac
 refused: `$s` is a borrow of a slot. [Ownership](/memory/ownership#moving-a-field)
 is that catch. Drain the array instead.
 
-`$a->take_from($a)` is the same conflict `extend` names, with both sides `inout`.
+`$a->take_from($a)` is the same conflict `extend` names, with both sides `inout`. When two class handles lead to one
+array and nobody could tell, it keeps what it has.
 
 ## Element writes
 
@@ -490,9 +494,25 @@ pointer may accept without growing. `commit($n)` makes those slots live. Growing
 
 `data()` is the live prefix, for C that already has a length. Empty is `null`.
 
-This is only honest for a `T` that is bytes. C cannot construct an Echo `string`, and `spare` /
-`commit` on an `array<string>` die rather than invent a constructor. `slot()` is the Echo-side fill
-for that `T`.
+`commit` wants a [`plain`](/language/generics#shorthands) `T`, where whatever C wrote is a value. For an array of
+pointers or enums the bytes have to be right, and only you know that C got them right. That's
+`assume_filled`, an [`unsafe function`](/memory/unsafe#unsafe-functions):
+
+```echo
+int32 $n = 7;
+array<ptr<int32>> $gates = arr::room<ptr<int32>>(1);
+ptr<ptr<int32>> $free = $gates->spare();
+
+unsafe {
+    mem::init<ptr<int32>>($free:$[0], &$n);     // C's part
+    $gates->assume_filled(1);
+}
+
+echo $gates[0];             // 7
+```
+
+Neither works for a `T` that owns something. C cannot construct an Echo `string`, so `spare` and
+`assume_filled` on an `array<string>` die.
 
 A [`fixed_array<T, N>`](/collections/fixed-arrays) is already a C buffer: every slot is live, so
 there is no spare. `$quad->data()` is the first element and `N` is the count.
@@ -514,14 +534,6 @@ array<int32> $n = [3, 1, 2];
 $n->sort();
 echo $n[0];     // 1
 ```
-
-## A silent bug
-
-It is real, it is silent, and it is on [the list](/reference/limitations).
-
-**An array literal inside a field-wise constructor loses its elements.** `Bag([7, 9])` and then reading it
-back is a use-after-destruction at every optimization level, with no diagnostic. Build the array first and
-pass it in.
 
 ## Next
 

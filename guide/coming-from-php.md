@@ -18,6 +18,7 @@ you expected" rather than by topic.
 | `$arr = [1, "two", 3.0]` | `array<int32>` holds `int32` and nothing else |
 | Arrays are hash maps | Arrays are contiguous buffers. Maps are `map<K, V>` |
 | `new Foo()` | `Foo()`. There is no `new` |
+| `function __construct(public float $x)` | `constructor(public float64 $x)`. Visibility on a constructor parameter declares the field |
 | `$obj->method()`, `$arr['k']`, `Foo::bar()` | `->` for members, `[]` for indexing, `::` for namespaces |
 | `echo "Hi $name"` | `echo "Hi {$name}"`. Interpolation is `{$...}`, and `'` is verbatim as it is in PHP |
 | `(int)$x` | `$x as int32`. There is no C cast, and `int32($x)` is not a function. [Casts](/language/casts) |

@@ -1,410 +1,369 @@
-// The hero backdrop: the site's mark, exploded into three dimensions.
+// The hero backdrop: a field of graphite blocks with the logo's wave running through it.
 //
-// An emitter sits on a field of pins and fires a shockwave outward. Each wave lifts and lights the pins it
-// passes, and rides out on a thin 120° arc — the same arc the logo draws, which is where the whole thing
-// comes from. Clicking the hero fires another one.
+// The wave starts on the page's centre line and travels right, a half circle with a thin blue front. It is
+// decoration behind text, so it stays dark, it rests between waves, and it stops drawing when nobody can
+// see it. Blocks rise under the pointer, and a click sends a wave from that spot.
 //
-// This is a module rather than part of LandingHero.vue because it is imperative WebGL and the component is
-// layout and copy. It is also loaded dynamically, so three.js stays out of the SSR bundle and out of the
-// initial chunk: the landing page renders and is readable before any of this arrives.
+// Loaded dynamically by HeroField.vue: three.js stays out of the SSR bundle and the initial chunk.
 
 export interface ShockwaveOptions {
-  /** Hex the pins, rings, emitter and its bloom are tinted with. */
+  /** Colour of the wave front. */
   accent?: string
-  /** Multiplier on scene time. */
-  speed?: number
-  /** Fire a wave every few seconds on its own. Always off under reduced motion. */
-  autoFire?: boolean
-  /** Let the pointer nudge the camera. Always off under reduced motion. */
-  parallax?: boolean
 }
 
 export interface ShockwaveHandle {
-  /** Fire a wave from the emitter. */
+  /** Fire a wave from the centre line. */
   fire(): void
+  /** Stop or resume the automatic waves. */
+  setPaused(paused: boolean): void
   /** Tear down the renderer, the listeners and every GPU resource. */
   destroy(): void
 }
 
-/** Colour of the page behind the canvas, so the far edge of the grid dissolves into it rather than ending. */
-const GROUND = 0x06080c
+/** Colour of the page behind the canvas, so the far blocks dissolve into it. */
+const GROUND = 0x090a0e
 
-/** Pin colour where no wave is passing. Just above the ground, so the field reads as a surface. */
-const PIN_BASE = 0x0b0d11
-
-/** Colour the tallest pins blow out to at the crest of a wave. */
-const PIN_HOT = 0xdff2ff
-
+const STEP = 0.5
 const COLS = 92
-const ROWS = 52
-const STEP = 0.4
+const ROWS = 92
+const BLOCK = 0.4
 
-/** Wave speed, in world units per second. */
-const V = 5.2
-
-/** Width of the gaussian each wave lifts the pins with. */
-const W = 1.1
-
-/** How long a wave stays alive, in seconds. Past this it has left the grid and is fully faded. */
-const LIFE = 6
+/** Wave speed in world units per second, and how long one lives. */
+const SPEED = 3.4
+const LIFE = 8
 
 /** Seconds between automatic waves. */
-const INTERVAL = 2.6
+const INTERVAL = 7
 
-/** Concurrent waves. There is one ring mesh per slot, so this is also the ring count. */
-const MAX_PULSES = 12
+const MAX_WAVES = 6
 
-/**
- * Age of the wave drawn in the still frame shown under `prefers-reduced-motion`. Chosen so the wave is
- * halfway across the grid: far enough out to read as a shockwave, near enough that the pins are still lit.
- */
-const FROZEN_AGE = 1.35
+/** A wave, by when and where it started. */
+interface Wave {
+  born: number
+  x: number
+  z: number
+}
+
+/** Age of the wave in the still frame, for reduced motion and for a paused field. */
+const STILL_AGE = 2.1
+
+/** A slow swell, so the resting field is terrain and not a floor. */
+const swell = (x: number, z: number) => 0.55 * Math.sin(x * 0.3 + z * 0.16) + 0.35 * Math.sin(z * 0.38 - x * 0.12)
 
 export async function mountShockwave(
   el: HTMLElement,
   opts: ShockwaveOptions = {},
 ): Promise<ShockwaveHandle | null> {
   const THREE = await import('three')
-
-  const accentHex = opts.accent ?? '#008efc'
-  const speed = opts.speed ?? 1
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const autoFire = (opts.autoFire ?? true) && !reduce
-  const parallax = (opts.parallax ?? true) && !reduce
 
-  // A machine with no WebGL context still gets the page; it just gets it without the backdrop.
   let renderer: import('three').WebGLRenderer
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
   } catch {
     return null
   }
 
-  const accent = new THREE.Color(accentHex)
-
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-  renderer.setSize(el.clientWidth || 1, el.clientHeight || 1)
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
   el.appendChild(renderer.domElement)
 
   const scene = new THREE.Scene()
-  scene.fog = new THREE.FogExp2(GROUND, 0.045)
+  scene.fog = new THREE.Fog(GROUND, 30, 58)
 
-  const camera = new THREE.PerspectiveCamera(38, (el.clientWidth || 1) / (el.clientHeight || 1), 0.1, 120)
-  const world = new THREE.Group()
-  scene.add(world)
+  const camera = new THREE.PerspectiveCamera(34, 1, 1, 90)
+  camera.position.set(0, 27, 18)
+  camera.lookAt(0, 0, 0.6)
 
-  // The composition is drawn for a wide window: the camera stands off to one side so the emitter sits left
-  // of the copy. On a phone that same offset walks the emitter clean off the edge, and a 38° vertical FOV
-  // over a tall aspect leaves almost no horizontal view. So both are a function of the aspect — the shot
-  // recentres and opens up as the window narrows.
-  let shot = { offset: 3.5, fov: 38 }
-
-  function frameCamera(aspect: number) {
-    const wide = Math.min(1, Math.max(0, (aspect - 0.7) / 0.9))
-    shot = { offset: 3.5 * wide, fov: 38 + (1 - wide) * 16 }
-    camera.aspect = aspect
-    camera.fov = shot.fov
+  // the canvas is the right half of a view twice as wide, which puts the wave's origin on its left edge
+  function resize() {
+    const w = el.clientWidth || 1
+    const h = el.clientHeight || 1
+    renderer.setSize(w, h, false)
+    camera.aspect = (w * 2) / h
+    camera.fov = 34 * Math.min(1, (1.2 * h) / w) // a flat canvas moves in, or it would see past the field
+    camera.setViewOffset(w * 2, h, w, 0, w, h)
     camera.updateProjectionMatrix()
   }
 
-  frameCamera((el.clientWidth || 1) / (el.clientHeight || 1))
+  // ---------------------------------------------------------------- the blocks
 
-  // ---------------------------------------------------------------- the field
+  const count = COLS * ROWS
+  const geometry = new THREE.BoxGeometry(BLOCK, 1, BLOCK)
+  geometry.translate(0, -0.5, 0) // the top face sits at the instance's y
+  const material = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.25, roughness: 0.62 })
+  const blocks = new THREE.InstancedMesh(geometry, material, count)
+  blocks.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  blocks.frustumCulled = false
 
-  const X0 = -COLS * STEP * 0.42
-  const Z0 = (-ROWS * STEP) / 2
-  const N = COLS * ROWS
-
-  const pinGeo = new THREE.BoxGeometry(0.12, 1, 0.12)
-  pinGeo.translate(0, 0.5, 0) // grow upward from the floor rather than from the middle
-  const pinMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.4, roughness: 0.5 })
-  const pins = new THREE.InstancedMesh(pinGeo, pinMat, N)
-  pins.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
-
-  const px = new Float32Array(N) // x, fixed
-  const pz = new Float32Array(N) // z, fixed
-  const pr = new Float32Array(N) // distance from the emitter, which is what a wave front is compared against
-  const pw = new Float32Array(N) // how much this pin responds at all
-  const ph = new Float32Array(N) // phase of its idle bob, so the field is not one breathing sheet
-
-  // The field fades out behind the camera and to the sides: the wave is only worth drawing where it is
-  // being looked at, and a full rectangle of lit pins reads as a floor rather than as a ripple.
-  const angMask = (a: number) => {
-    const d = Math.abs(a)
-    return d < 1.05 ? 1 : Math.max(0, 1 - (d - 1.05) / 0.9)
-  }
+  const rest = new THREE.Color(0x363c44)
+  const accent = new THREE.Color(opts.accent ?? '#008efc')
+  const px = new Float32Array(count)
+  const pz = new Float32Array(count)
+  const relief = new Float32Array(count)
+  const tone = new Float32Array(count)
 
   for (let i = 0, r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++, i++) {
-      px[i] = X0 + c * STEP
-      pz[i] = Z0 + r * STEP
-      pr[i] = Math.hypot(px[i], pz[i])
-      pw[i] = angMask(Math.atan2(pz[i], px[i])) * Math.exp(-pr[i] * 0.075)
-      ph[i] = Math.random() * Math.PI * 2
-      pins.setColorAt(i, new THREE.Color(PIN_BASE))
+      px[i] = (c - 3) * STEP + STEP / 2
+      pz[i] = (r - ROWS * 0.62) * STEP
+      relief[i] = swell(px[i], pz[i])
+      tone[i] = 0.82 + 0.3 * Math.abs(Math.sin(i * 12.9898))
+      blocks.setColorAt(i, rest)
     }
   }
-  world.add(pins)
+  scene.add(blocks)
 
-  // --------------------------------------------------------------- the emitter
+  // looking straight down a gap would otherwise draw a black line
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({ color: 0x14171c }))
+  floor.rotation.x = -Math.PI / 2
+  floor.position.y = -1.6
+  scene.add(floor)
 
-  const emitMat = new THREE.MeshStandardMaterial({
-    color: 0x000000,
-    emissive: accent,
-    emissiveIntensity: 1,
-    roughness: 0.4,
-    toneMapped: false,
-  })
-  const emitter = new THREE.Mesh(new THREE.SphereGeometry(0.28, 48, 48), emitMat)
-  emitter.position.y = 0.9
-  world.add(emitter)
-
-  // A soft radial falloff, painted once into a canvas and reused by every bloom sprite.
-  const cv = document.createElement('canvas')
-  cv.width = cv.height = 256
-  const cx = cv.getContext('2d')!
-  const grd = cx.createRadialGradient(128, 128, 0, 128, 128, 128)
-  const stops: [number, number][] = [[0, 1], [0.1, 0.72], [0.25, 0.36], [0.45, 0.14], [0.7, 0.04], [1, 0]]
-  stops.forEach(([p, a]) => grd.addColorStop(p, `rgba(255,255,255,${a})`))
-  cx.fillStyle = grd
-  cx.fillRect(0, 0, 256, 256)
-  const haloTex = new THREE.CanvasTexture(cv)
-
-  // Four nested sprites rather than a post-processing bloom pass: the glow is only ever around one small
-  // object, and this costs four quads instead of a second render target.
-  const bloom = ([[1.6, 0.95], [4, 0.45], [9, 0.22], [16, 0.1]] as [number, number][]).map(([sc, op]) => {
-    const m = new THREE.SpriteMaterial({
-      map: haloTex,
-      color: accent,
-      transparent: true,
-      opacity: op,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      depthTest: false,
-      toneMapped: false,
-    })
-    const s = new THREE.Sprite(m)
-    s.scale.setScalar(sc)
-    s.position.copy(emitter.position)
-    world.add(s)
-    return { sc, op, m, s }
-  })
-
-  const light = new THREE.PointLight(accent, 60, 30, 2)
-  light.position.set(0, 2.2, 0)
-  world.add(light)
-
-  const key = new THREE.DirectionalLight(0xffffff, 0.9)
-  key.position.set(-6, 10, 4)
+  const key = new THREE.DirectionalLight(0xdfe8f5, 2.1)
+  key.position.set(-7, 12, 3)
   scene.add(key)
+  scene.add(new THREE.AmbientLight(0x8fa0b8, 0.35))
 
-  const ambient = new THREE.AmbientLight(0x223044, 0.6)
-  scene.add(ambient)
+  // ----------------------------------------------------------------- the front
 
-  // ----------------------------------------------------------------- the rings
-
-  // One 120° arc per wave — the logo's own stroke, laid flat and flying outward.
-  const ringGeo = new THREE.TorusGeometry(1, 0.03, 8, 220, (Math.PI * 2) / 3)
-  const rings = Array.from({ length: MAX_PULSES }, () => {
+  const SEGMENTS = 256
+  const fronts = Array.from({ length: MAX_WAVES }, () => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((SEGMENTS + 1) * 6), 3))
+    const index: number[] = []
+    for (let s = 0; s < SEGMENTS; s++) index.push(s * 2, s * 2 + 1, s * 2 + 2, s * 2 + 1, s * 2 + 3, s * 2 + 2)
+    g.setIndex(index)
     const m = new THREE.MeshBasicMaterial({
-      color: accent,
+      color: 0x2ba0ff,
       transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
       depthWrite: false,
+      depthTest: false, // stays whole where two waves cross
+      side: THREE.DoubleSide,
+      fog: false,
       toneMapped: false,
     })
-    const g = new THREE.Group()
-    g.rotation.x = -Math.PI / 2
-    g.position.y = 0.06
-    const inner = new THREE.Group()
-    inner.rotation.z = -Math.PI / 3 // centre the arc on the camera rather than letting it start at 0°
-    g.add(inner)
-    inner.add(new THREE.Mesh(ringGeo, m))
-    world.add(g)
-    return { g, m }
+    const mesh = new THREE.Mesh(g, m)
+    mesh.frustumCulled = false
+    scene.add(mesh)
+    return { g, m, mesh }
   })
 
-  // ------------------------------------------------------------------ the loop
+  const hover = { on: false, x: 0, z: 0, toX: 0, toZ: 0, strength: 0 }
 
-  const clock = new THREE.Clock()
-  let pulses: number[] = []
-  let lastFire = 0
-  let raf = 0
-  let running = false
-  let dead = false
+  // ------------------------------------------------------------------ one frame
 
-  const target = { x: 0, y: 0 }
-  const cur = { x: 0, y: 0 }
+  const matrix = blocks.instanceMatrix.array as Float32Array
+  const colour = blocks.instanceColor!.array as Float32Array
 
-  const colorArr = pins.instanceColor!.array as Float32Array
-  const matrixArr = pins.instanceMatrix.array as Float32Array
-  const hot = new THREE.Color(PIN_HOT)
-  const base = new THREE.Color(PIN_BASE)
+  /** Strength of a wave by age: quick to rise, long to fade. */
+  const strength = (age: number) => Math.min(1, age / 0.5) * Math.max(0, 1 - age / LIFE) ** 1.2
 
-  /**
-   * Draw one frame at scene time `t`. Pulled out of the loop so the reduced-motion path can render a single
-   * still frame and stop, rather than running a rAF that produces the same pixels forever.
-   */
-  function renderFrame(t: number, live: number[], flashFrom: number, ambientOn: boolean) {
-    const fronts = live.map(p => V * (t - p))
-
-    for (let i = 0; i < N; i++) {
-      const r = pr[i]
-      let h = 0
-      for (let j = 0; j < fronts.length; j++) {
-        const d = r - fronts[j]
-        if (d > -3 && d < 3) h += Math.exp(-(d * d) / W)
+  function draw(at: number, live: Wave[]) {
+    for (let i = 0; i < count; i++) {
+      let lift = 0
+      let glow = 0
+      for (const w of live) {
+        const age = at - w.born
+        const d = Math.hypot(px[i] - w.x, pz[i] - w.z) - SPEED * age
+        if (d > 1.2 || d < -4) continue
+        const s = strength(age)
+        lift += s * (d > 0 ? Math.exp(-d * d * 5) : Math.exp(-d * d * 0.55))
+        glow += s * Math.exp(-(d + 0.12) * (d + 0.12) * 9)
       }
-      h *= pw[i]
 
-      const y = 0.05 + h * 2.4 + (ambientOn ? 0.07 * Math.sin(t * 0.8 + ph[i]) : 0)
+      if (hover.strength > 0.01) {
+        const dx = px[i] - hover.x
+        const dz = pz[i] - hover.z
+        const near = dx * dx + dz * dz
+        if (near < 16) lift += 0.75 * hover.strength * Math.exp(-near * 0.45)
+      }
 
-      // Write scale-y and the (fixed) position straight into the instance matrix. Going through an
-      // Object3D and updateMatrix() for 4784 pins every frame is most of the frame budget.
       const o = i * 16
-      matrixArr[o] = 1
-      matrixArr[o + 5] = y
-      matrixArr[o + 10] = 1
-      matrixArr[o + 12] = px[i]
-      matrixArr[o + 14] = pz[i]
-      matrixArr[o + 15] = 1
+      matrix[o] = matrix[o + 10] = matrix[o + 15] = 1
+      matrix[o + 5] = 3
+      matrix[o + 12] = px[i]
+      matrix[o + 13] = relief[i] + lift * 1.3
+      matrix[o + 14] = pz[i]
 
-      // Two ramps: base → accent as the pin rises, then accent → near-white only at the very crest.
-      const k = Math.min(1, h * 1.35)
-      const k1 = Math.min(1, k * 1.6)
-      const k2 = Math.max(0, k - 0.6) * 1.6
-      let cr = base.r + (accent.r - base.r) * k1
-      let cg = base.g + (accent.g - base.g) * k1
-      let cb = base.b + (accent.b - base.b) * k1
-      cr += (hot.r - cr) * k2
-      cg += (hot.g - cg) * k2
-      cb += (hot.b - cb) * k2
-
-      const co = i * 3
-      colorArr[co] = cr
-      colorArr[co + 1] = cg
-      colorArr[co + 2] = cb
+      const k = Math.min(0.5, glow * 0.42)
+      const t = tone[i] * (1 + lift * 0.45)
+      const c = i * 3
+      colour[c] = rest.r * t * (1 - k) + accent.r * k
+      colour[c + 1] = rest.g * t * (1 - k) + accent.g * k
+      colour[c + 2] = rest.b * t * (1 - k) + accent.b * k
     }
-    pins.instanceMatrix.needsUpdate = true
-    pins.instanceColor!.needsUpdate = true
+    blocks.instanceMatrix.needsUpdate = true
+    blocks.instanceColor!.needsUpdate = true
 
-    // Newest wave on the first ring, so a ring is never reassigned to an older wave mid-flight.
-    rings.forEach((rg, i) => {
-      const p = live[live.length - 1 - i]
-      if (p === undefined) {
-        rg.m.opacity = 0
-        return
+    fronts.forEach(({ g, m, mesh }, n) => {
+      const w = live[n]
+      mesh.visible = !!w && at - w.born > 0.05
+      if (!w || !mesh.visible) return
+      const age = at - w.born
+      const s = strength(age)
+      const radius = SPEED * age
+      const p = g.attributes.position.array as Float32Array
+      for (let v = 0; v <= SEGMENTS; v++) {
+        const a = Math.PI * 2 * (v / SEGMENTS)
+        for (let side = 0; side < 2; side++) {
+          const r = radius + (side ? 0.032 : -0.032)
+          const x = w.x + Math.cos(a) * r
+          const z = w.z + Math.sin(a) * r
+          const q = (v * 2 + side) * 3
+          p[q] = x
+          p[q + 1] = swell(x, z) + s * 1.3 + 0.08
+          p[q + 2] = z
+        }
       }
-      const age = t - p
-      const R = Math.max(0.05, V * age)
-      rg.g.scale.set(R, R, 1)
-      rg.m.opacity = Math.max(0, 0.9 - age * 0.32)
+      g.attributes.position.needsUpdate = true
+      m.opacity = Math.min(1, s * 1.5)
     })
-
-    const flash = Math.exp(-(t - flashFrom) * 3.2)
-    emitter.scale.setScalar(1 + 0.9 * flash)
-    emitMat.emissiveIntensity = 0.8 + 0.6 * flash
-    bloom.forEach(b => {
-      b.m.opacity = b.op * (0.7 + 0.9 * flash)
-      b.s.scale.setScalar(b.sc * (0.9 + 0.5 * flash))
-    })
-    light.intensity = 40 + 140 * flash
-
-    // Slow orbit, plus whatever the pointer has dragged the camera towards.
-    cur.x += ((parallax ? target.x : 0) - cur.x) * 0.03
-    cur.y += ((parallax ? target.y : 0) - cur.y) * 0.03
-    const a = -0.55 + (ambientOn ? Math.sin(t * 0.11) * 0.22 : 0) + cur.x * 0.18
-    const dist = 17.5
-    camera.position.set(Math.sin(a) * dist + shot.offset, 5.4 - cur.y * 0.8, Math.cos(a) * dist)
-    camera.lookAt(shot.offset * 0.91, 0.2, 0)
 
     renderer.render(scene, camera)
   }
 
-  /** The still frame: one wave frozen partway across the field, nothing in motion. */
-  function renderStill() {
-    renderFrame(FROZEN_AGE, [0], -0.6, false)
+  // ------------------------------------------------------------------- the loop
+
+  let time = 0
+  let last = 0
+  let next = 0.3
+  let waves: Wave[] = []
+  let raf = 0
+  let paused = reduce
+  let visible = true
+  let dead = false
+
+  const drawStill = () => draw(STILL_AGE, [{ born: 0, x: 0, z: 0 }])
+
+  function send(x: number, z: number) {
+    waves.push({ born: time, x, z })
+    next = time + INTERVAL
   }
 
-  function tick() {
+  function tick(now: number) {
+    raf = 0
     if (dead) return
-    const t = clock.getElapsedTime() * speed
+    time += Math.min(0.05, (now - last) / 1000)
+    last = now
 
-    if (autoFire && t - lastFire > INTERVAL) {
-      pulses.push(t)
-      lastFire = t
+    if (!paused && time >= next) {
+      send(0, 0)
     }
-    pulses = pulses.filter(p => t - p < LIFE).slice(-MAX_PULSES)
+    waves = waves.filter(w => time - w.born < LIFE).slice(-MAX_WAVES)
 
-    // Under reduced motion nothing fires on its own, so once the clicked wave has left the grid there is
-    // nothing left to animate. Settle back to the still frame and stop burning frames.
-    if (reduce && pulses.length === 0) {
-      running = false
-      renderStill()
+    if (paused && waves.length === 0) {
+      drawStill()
       return
     }
+    hover.strength += ((hover.on ? 1 : 0) - hover.strength) * 0.08
+    hover.x += (hover.toX - hover.x) * 0.16
+    hover.z += (hover.toZ - hover.z) * 0.16
+    draw(time, waves)
+    schedule()
+  }
 
-    renderFrame(t, pulses, lastFire, !reduce)
+  function schedule() {
+    if (dead || raf || !visible || document.hidden) return
     raf = requestAnimationFrame(tick)
   }
 
-  function start() {
-    if (running || dead) return
-    running = true
-    raf = requestAnimationFrame(tick)
+  function wake() {
+    if (raf || (paused && waves.length === 0)) return
+    last = performance.now()
+    schedule()
   }
 
-  // ---------------------------------------------------------------- the inputs
+  // the words sit on top of the canvas, so the whole column listens
+  const column = el.parentElement ?? el
+  const ray = new THREE.Raycaster()
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
+  const spot = new THREE.Vector3()
+
+  function find(e: MouseEvent) {
+    const box = el.getBoundingClientRect()
+    const x = ((e.clientX - box.left) / box.width) * 2 - 1
+    const y = 1 - ((e.clientY - box.top) / box.height) * 2
+    ray.setFromCamera(new THREE.Vector2(x, y), camera)
+    return ray.ray.intersectPlane(ground, spot)
+  }
 
   const onMove = (e: PointerEvent) => {
-    target.x = (e.clientX / window.innerWidth - 0.5) * 2
-    target.y = (e.clientY / window.innerHeight - 0.5) * 2
+    if (e.pointerType === 'touch' || !find(e)) return
+    hover.toX = spot.x
+    hover.toZ = spot.z
+    if (!hover.on && hover.strength < 0.05) {
+      hover.x = spot.x
+      hover.z = spot.z
+    }
+    hover.on = true
   }
-  if (parallax) window.addEventListener('pointermove', onMove, { passive: true })
+  const onLeave = () => (hover.on = false)
+  const onClick = (e: MouseEvent) => {
+    if ((e.target as Element).closest('a, button') || getSelection()?.toString() || !find(e)) return
+    send(spot.x, spot.z)
+    wake()
+  }
+  if (!reduce) {
+    column.addEventListener('pointermove', onMove, { passive: true })
+    column.addEventListener('pointerleave', onLeave)
+    column.addEventListener('click', onClick)
+  }
 
-  const ro = new ResizeObserver(() => {
-    const w = el.clientWidth || 1
-    const h = el.clientHeight || 1
-    renderer.setSize(w, h)
-    frameCamera(w / h)
-    if (!running) renderStill() // a frozen scene still has to survive being resized
+  const seen = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    if (visible) wake()
   })
-  ro.observe(el)
+  seen.observe(el)
+  document.addEventListener('visibilitychange', wake)
 
-  if (reduce) {
-    renderStill()
-  } else {
-    pulses = [0.4]
-    lastFire = 0.4
-    start()
-  }
+  const sized = new ResizeObserver(() => {
+    resize()
+    if (paused && waves.length === 0) drawStill()
+    else draw(time, waves)
+  })
+  sized.observe(el)
+
+  resize()
+  if (paused) drawStill()
+  else wake()
 
   return {
     fire() {
-      if (dead) return
-      const t = clock.getElapsedTime() * speed
-      pulses.push(t)
-      if (pulses.length > MAX_PULSES) pulses.shift()
-      lastFire = t
-      start() // reduced motion parks the loop between clicks
+      if (dead || reduce) return
+      send(0, 0)
+      wake()
+    },
+
+    setPaused(value) {
+      paused = value
+      if (paused) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      } else {
+        next = Math.min(next, time + 0.2)
+        wake()
+      }
     },
 
     destroy() {
       dead = true
       cancelAnimationFrame(raf)
-      ro.disconnect()
-      window.removeEventListener('pointermove', onMove)
-
-      pinGeo.dispose()
-      pinMat.dispose()
-      ringGeo.dispose()
-      emitter.geometry.dispose()
-      emitMat.dispose()
-      haloTex.dispose()
-      rings.forEach(r => r.m.dispose())
-      bloom.forEach(b => b.m.dispose())
+      seen.disconnect()
+      sized.disconnect()
+      document.removeEventListener('visibilitychange', wake)
+      column.removeEventListener('pointermove', onMove)
+      column.removeEventListener('pointerleave', onLeave)
+      column.removeEventListener('click', onClick)
+      geometry.dispose()
+      material.dispose()
+      fronts.forEach(f => {
+        f.g.dispose()
+        f.m.dispose()
+      })
+      blocks.dispose()
+      floor.geometry.dispose()
+      floor.material.dispose()
       renderer.domElement.remove()
       renderer.dispose()
     },

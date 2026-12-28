@@ -1,11 +1,10 @@
 ---
-description: 'The honest list. Holes in the type system, a tiny stdlib, bugs. Echo is a hobby.'
+description: 'The honest list. Holes in the type system, a tiny stdlib, bugs.'
 ---
 
 # What is missing
 
-Echo is a personal project and it is far from production ready. This page is the honest list of what does not
-exist, what is broken, and what will bite you.
+This page is the honest list of what does not exist, what is broken, and what will bite you.
 
 I'd much rather you read this and decide Echo is not for you today than discover the same thing six hours
 into a project. Everything here is known. Most of it is being worked on. None of it is hidden.
@@ -57,14 +56,14 @@ generic can reach another module's internals. See [Visibility](/language/visibil
 
 These are the dangerous ones, because there is no diagnostic. Read this section even if you skip the rest.
 
-**A function can fall off the end without returning.** No error, no warning. It returns whatever was in the
-register.
+**A function can fall off the end without returning.** Nothing tells you when you compile it. The program stops
+when it gets there, in every build, and says which function it was:
 
 ```echo
 function bad() : int32
 {
     echo 1;
-}   // compiles, returns garbage
+}   // compiles, and a call prints 1 and then stops
 ```
 
 **Narrowing between variables is silent.** `$x as T` exists for the sites that have no destination, but
@@ -94,8 +93,8 @@ the statement throws its value away, so nothing can dangle. But `Request& $held 
 refused whenever an argument needed a temporary slot, because Echo has no way to say whether the returned
 borrow points into the receiver or into that argument. Bind the argument to a variable first.
 
-**`#[implicit]` on a method of a generic type.** Refused at the declaration. Reaching a conversion *through*
-a `const T&` works.
+**`#[implicit]` on a method of a generic type, or on a generic method.** Refused at the declaration.
+Reaching a conversion *through* a `const T&` works.
 
 **`++` and `--` are statements, over a place.** `$x++;` and `$arr[0]++;` work, and evaluate their target
 once. `int32 $r = $x++;`, a prefix `++$x`, and `get($b)->v++;` do not parse: there is no expression form,
@@ -151,11 +150,10 @@ still owns the TextMate grammar, and now starts `echoc lsp` when it can find the
 that speak LSP over stdio can point at the same command. There is nothing packaged for an editor that is
 not an LSP client.
 
-**No registry yet, and two versions of one package cannot coexist.** `#[requires:]` resolves a name
-against `vendor/`. epm is what fetches. There is no published index in v1, so every requirement
-still writes `source: git "..."`. The tag is the host; a registry is another tag, not a new field.
-Module names are unique in a build, so two versions of `libjson` in one program is an error rather
-than a feature. [Packages](/projects/packages) is the chapter.
+**Two versions of one package cannot coexist.** `#[requires:]` resolves a name against `vendor/`, and
+epm is what fetches, from a git remote or from a repository like pack. Module names are unique in a
+build, so two versions of `libjson` in one program is an error rather than a feature. A `#[requires:]`
+without a source is refused by an echoc of 0.17.1 or older. [Packages](/projects/packages) is the chapter.
 
 **No formatter and no `echoc new`.** The CLI is six subcommands: `run`, `build`, `install`, `test`, `clean`,
 `lsp`. A new project is `epm init`.
