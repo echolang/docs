@@ -3,11 +3,10 @@ struct Length { float64 $meters; }
 operator (float64 $n)m : Length { return Length($n); }
 operator (float64 $n)km : Length { return Length($n * 1000.0); }
 
-operator (const Length& $a) + (const Length& $b) : Length
-{
+operator (const Length& $a) + (const Length& $b) : Length {
     return Length($a->meters + $b->meters);
 }
 
-$run = 5.0km + 400.0m;
+$walk = 5.0km + 400.0m;
 
-if ($run->meters > 5000.0) { echo 'Long run. Have a pizza.'; }
+if ($walk->meters > 5000.0) { echo 'Long walk. Take the rover.'; }

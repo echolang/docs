@@ -794,6 +794,41 @@ button#local-search-btn,
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Geist';
+  src: url('./fonts/geist-300-latin.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist';
+  src: url('./fonts/geist-400-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist';
+  src: url('./fonts/geist-500-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('./fonts/geist-mono-400-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('./fonts/geist-mono-500-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
 .Layout.eco-landing {
   --land-ground: #090a0e;
   --land-raised: #12151b;
@@ -812,6 +847,10 @@ button#local-search-btn,
   --land-bad: #ff9c94;
   --land-good: #a9cbb9;
 
+  /* what waits for the visitor: controls and warnings */
+  --land-sand: #d8c3a5;
+  --land-sand-high: #ecdcc4;
+
   --land-display: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --land-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --vp-font-family-mono: var(--land-mono);
@@ -823,6 +862,16 @@ button#local-search-btn,
   background-color: var(--land-ground);
   color: var(--land-text);
   color-scheme: dark;
+}
+
+/* everything below the first screen */
+.landing > section,
+.landing > footer {
+  --land-display: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --land-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --vp-font-family-mono: var(--land-mono);
+
+  font-family: var(--land-display);
 }
 
 @media (max-width: 640px) {
@@ -923,6 +972,291 @@ html:not(.dark) .eco-landing #local-search button {
 .landing code::before,
 .landing code::after {
   content: none;
+}
+
+/* a scene: a canvas, what you control, and what the code answered */
+.landing .scene canvas {
+  display: block;
+  height: auto;
+}
+
+/* a picture fills its half of the page, from the centre line to the side of the window. All of it fits on the screen. */
+.landing .scene :is(canvas, .view) {
+  width: max(100%, min(100% + var(--land-gutter) + var(--land-edge), (100svh - var(--vp-nav-height)) * var(--shape, 1.2)));
+  margin-left: calc(var(--land-gutter) * -1);
+}
+
+.landing .scene .view canvas {
+  width: 100%;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .landing .scene :is(canvas, .view) {
+    width: calc(100% + 2 * var(--land-edge));
+    margin-left: calc(var(--land-edge) * -1);
+  }
+}
+
+.landing .scene .eco-output {
+  margin-top: 1.5rem;
+}
+
+.landing .scene-slide {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 1rem;
+}
+
+.landing .scene-slide > span,
+.landing .scene-field {
+  font-family: var(--land-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--land-muted);
+}
+
+.landing .scene-slide > span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.landing .scene-slide output {
+  color: var(--land-text);
+}
+
+.landing .scene-slide input {
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* a rail with a mark every so often */
+.landing .scene-slide input::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  background:
+    linear-gradient(#56606d, #56606d) center / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, #56606d 0 1px, transparent 1px calc((100% - 1px) / var(--marks, 10)));
+}
+
+.landing .scene-slide input::-moz-range-track {
+  height: 0.5rem;
+  background:
+    linear-gradient(#56606d, #56606d) center / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, #56606d 0 1px, transparent 1px calc((100% - 1px) / var(--marks, 10)));
+}
+
+.landing .scene-slide input::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.875rem;
+  height: 1.75rem;
+  margin-top: -0.625rem;
+  background: var(--land-sand);
+  clip-path: polygon(0.3125rem 0, 100% 0, 100% calc(100% - 0.3125rem), calc(100% - 0.3125rem) 100%, 0 100%, 0 0.3125rem);
+  transition: background-color 0.2s;
+}
+
+.landing .scene-slide input::-moz-range-thumb {
+  width: 0.875rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--land-sand);
+  clip-path: polygon(0.3125rem 0, 100% 0, 100% calc(100% - 0.3125rem), calc(100% - 0.3125rem) 100%, 0 100%, 0 0.3125rem);
+}
+
+.landing .scene-slide input:hover::-webkit-slider-thumb {
+  background: var(--land-sand-high);
+}
+
+.landing .scene-slide input:hover::-moz-range-thumb {
+  background: var(--land-sand-high);
+}
+
+.landing .scene-slide input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.landing .scene-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 2rem;
+}
+
+.landing .scene-field {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+
+/* a bright bracket in every corner of what can be operated */
+.landing .scene-field input,
+.landing .scene-field select,
+.landing .scene-buttons button,
+.landing > section .systems button {
+  --mark: var(--land-sand);
+  --h: linear-gradient(var(--mark), var(--mark));
+
+  border: 0;
+  border-radius: 0;
+  background:
+    var(--h) 0 0 / 7px 1px,
+    var(--h) 0 0 / 1px 7px,
+    var(--h) 100% 0 / 7px 1px,
+    var(--h) 100% 0 / 1px 7px,
+    var(--h) 0 100% / 7px 1px,
+    var(--h) 0 100% / 1px 7px,
+    var(--h) 100% 100% / 7px 1px,
+    var(--h) 100% 100% / 1px 7px,
+    var(--fill, rgb(255 255 255 / 0.03));
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  color: var(--land-text);
+  transition: box-shadow 0.2s;
+}
+
+.landing .scene-field input {
+  width: 100%;
+  max-width: 20rem;
+  height: 2.75rem;
+  padding: 0 0.875rem;
+  font-family: var(--land-mono);
+  font-size: 1rem;
+  caret-color: var(--land-sand);
+}
+
+.landing .scene-field select {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.875rem;
+  appearance: none;
+  background-color: var(--land-raised);
+  font-size: 0.9375rem;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.landing .scene-field select:hover {
+  box-shadow: inset 0 0 0 1px rgb(216 195 165 / 0.45);
+}
+
+.landing .scene-field input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--land-sand);
+}
+
+.landing .scene-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.landing .scene-buttons button,
+.landing > section .systems button {
+  height: 2.75rem;
+  padding: 0 1rem;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.landing .scene-buttons button:hover,
+.landing > section .systems button:hover {
+  --fill: rgb(255 255 255 / 0.08);
+
+  box-shadow: inset 0 0 0 1px rgb(216 195 165 / 0.45);
+}
+
+.landing .scene-buttons button:active {
+  --fill: rgb(255 255 255 / 0.12);
+}
+
+.landing .scene-buttons button:disabled {
+  --mark: #56606d;
+
+  color: var(--land-quiet);
+  cursor: default;
+}
+
+/* the one that matters most in its scene */
+.landing .scene-buttons .main {
+  --mark: #8fd0ff;
+  --fill: var(--land-action);
+
+  color: #fff;
+}
+
+.landing .scene-buttons .main:hover {
+  --fill: var(--land-action-hover);
+}
+
+/* one of two: the one that is off has no brackets */
+.landing > section .systems button[aria-pressed='false'] {
+  --mark: transparent;
+
+  color: var(--land-muted);
+}
+
+.landing > section .systems button[aria-pressed='true'] {
+  --fill: rgb(255 255 255 / 0.08);
+}
+
+/* two cut corners, as on everything you press or copy */
+.landing > :is(section, header) .button,
+.landing > :is(section, header) .box,
+.landing > :is(section, header) .box button {
+  --cut: 0.5rem;
+
+  border-radius: 0;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+
+/* the clip cuts the border away at the corners, so they are drawn again */
+.landing > :is(section, header) .box {
+  --edge: var(--land-line-strong);
+
+  background:
+    linear-gradient(135deg, var(--edge) calc(0.3536rem + 1px), transparent 0) 0 0 / 1rem 1rem no-repeat,
+    linear-gradient(315deg, var(--edge) calc(0.3536rem + 1px), transparent 0) 100% 100% / 1rem 1rem no-repeat,
+    var(--land-raised);
+}
+
+.landing > :is(section, header) .box button {
+  --cut: 0.375rem;
+}
+
+.landing > :is(section, header) .button:focus-visible,
+.landing > :is(section, header) .box button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.landing .scene .says {
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--land-muted);
+}
+
+.landing .scene .says strong {
+  font-weight: 500;
+  color: var(--land-text);
+}
+
+.landing .scene .says .bad {
+  color: var(--land-bad);
+}
+
+.landing .scene-note {
+  margin: 1.25rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--land-quiet);
 }
 
 /* what you write, and what comes back */

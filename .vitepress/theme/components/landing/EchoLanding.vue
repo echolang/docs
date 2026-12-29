@@ -4,13 +4,26 @@
 // The page is a parallel text: what you write on the left, what you get on the right, with one line between
 // them from top to bottom. It is dark in both colour modes; the palette is in the landing section of
 // style.css. Every sample is a whole program in samples/, and every output below is what it really printed.
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref, type Component } from 'vue'
 import BenchChart from './BenchChart.vue'
 import CommandOutput from './CommandOutput.vue'
 import InstallCommand from './InstallCommand.vue'
 import LandingHero from './LandingHero.vue'
 import PauseButton from './PauseButton.vue'
 import { data as samples } from './samples.data'
+import EnergyScene from './scenes/EnergyScene.vue'
+import GateScene from './scenes/GateScene.vue'
+import LitCode from './scenes/LitCode.vue'
+import MoonsScene from './scenes/MoonsScene.vue'
+import RaceScene from './scenes/RaceScene.vue'
+import RelayScene from './scenes/RelayScene.vue'
+import RingScene from './scenes/RingScene.vue'
+import SignalScene from './scenes/SignalScene.vue'
+import SlugScene from './scenes/SlugScene.vue'
+import StarScene from './scenes/StarScene.vue'
+import { type CodeChange } from './scenes/steps'
+import ThreadScene from './scenes/ThreadScene.vue'
+import WalkScene from './scenes/WalkScene.vue'
 
 const UNIX = 'curl -fsSL https://raw.githubusercontent.com/echolang/echo/master/install.sh | bash'
 const WINDOWS = 'irm https://raw.githubusercontent.com/echolang/echo/master/install.ps1 | iex'
@@ -18,41 +31,41 @@ const WINDOWS = 'irm https://raw.githubusercontent.com/echolang/echo/master/inst
 const language = [
   {
     title: 'A file is a program',
-    text: 'There is no `main` to write. Add a guest, sort the list and print it in neat columns.',
-    sample: 'guests',
-    output: '$ echoc run guests.eco\n1. Ada        3 letters\n2. Grace      5 letters\n3. Linus      5 letters\n4. Margaret   8 letters',
-    link: '/collections/arrays',
-    more: 'Arrays',
+    text: 'There is no `main` to write. Three moons take 3, 5 and 7 days for one turn. When do they all line up? Write the loop, run the file, and you know.',
+    sample: 'moons',
+    output: '$ echoc run moons.eco\nAll moons line up on day 105',
+    link: '/guide/first-program',
+    more: 'Your first program',
   },
   {
     title: 'An API with a database',
-    text: 'One route that looks up a price in SQLite. A pizza that is not on the menu gets a 404.',
+    text: 'One route that looks up in SQLite how far away a gate is. A gate that is not on the map gets a 404.',
     sample: 'api',
-    output: '$ curl localhost:8080/price/diavola\n{"price": 17}',
+    output: '$ curl localhost:8080/distance/orion\n{"distance": 1344}',
     link: '/projects/packages',
     more: 'Packages',
   },
   {
     title: 'Two threads, one result',
-    text: 'Each thread adds up half of the numbers. `wait()` hands you what it found.',
+    text: 'Both threads count primes, and `wait()` hands you what they found. But is half of the numbers also half of the work?',
     sample: 'threads',
-    output: '$ echoc run threads.eco\n4999999950000000',
+    output: '$ echoc run threads.eco\n664579',
     link: '/stdlib/thread',
     more: 'Threads',
   },
   {
-    title: 'One bill for everything',
-    text: '`Pizza` and `Wine` both have a price, so they fit in the same list. The loop never asks which one it has.',
-    sample: 'bill',
-    output: '$ echoc run bill.eco\nthat makes 36',
+    title: 'Five beams in, 42 out',
+    text: '`Square`, `Toll` and `Twin` are three different classes, but all of them can `pass()` light on, so they fit in the same list. Only one order gives 42. Drag a stone and see.',
+    sample: 'relay',
+    output: '$ echoc run relay.eco\n42',
     link: '/language/interfaces',
     more: 'Interfaces',
   },
   {
     title: 'Yes, 5.0km + 400.0m works',
     text: 'You can declare your own operators and suffixes, so a distance is a distance and not just a number.',
-    sample: 'units',
-    output: '$ echoc run units.eco\nLong run. Have a pizza.',
+    sample: 'walk',
+    output: '$ echoc run walk.eco\nLong walk. Take the rover.',
     link: '/language/operators',
     more: 'Operators',
   },
@@ -77,24 +90,24 @@ const language = [
 const checks = [
   {
     title: 'Errors are values',
-    text: '`try` hands you the table, or passes the error on to whoever called. The type says what can go wrong.',
-    sample: 'book',
-    output: '$ echoc run book.eco\nsorry, we only have 8 chairs',
+    text: '`try` hands you the team, or passes the error on to whoever called. The type says what can go wrong.',
+    sample: 'gate',
+    output: '$ echoc run gate.eco\nthe gate takes 8 at most',
     link: '/language/try',
     more: 'Errors and try',
   },
   {
     title: 'Forget a case and it will not compile',
-    text: 'This receipt never says what to print when the card is refused. The compiler noticed.',
-    sample: 'receipt',
-    output: `[error] receipt.eco:10:12
+    text: 'This receiver never says what to do with a lost signal, and the compiler noticed. Give that signal its line back.',
+    sample: 'signal',
+    output: `[error] signal.eco:8:12
 
-  this 'match' does not cover every case of 'Payment' - one is left out. Name refused, or add an 'else' arm.
+  this 'match' does not cover every case of 'Signal' - one is left out. Name lost, or add an 'else' arm.
 
-   9 | {
-  10 |     return match ($payment) {
-     :            ^^^^^
-  11 |         .cash => 'paid in cash',
+  7 | function decode(const Signal& $signal) : string {
+  8 |     return match ($signal) {
+    :            ^^^^^
+  9 |         .silence => 'nothing out there',
 
 1 error, nothing was compiled.`,
     link: '/language/enums',
@@ -131,6 +144,23 @@ const platforms = [
 
 /** `code` in a sentence, without handing the sentence to a markdown parser. */
 const pieces = (text: string) => text.split('`')
+
+// samples a visitor can operate. A scene that has its own output replaces the recorded one
+const scenes: Record<string, Component> = {
+  moons: MoonsScene,
+  relay: RelayScene,
+  walk: WalkScene,
+  gate: GateScene,
+  threads: ThreadScene,
+  signal: SignalScene,
+}
+
+/** What each scene reports back to the code beside it. */
+const code = reactive<Record<string, CodeChange>>({})
+const report = (sample: string, change: CodeChange) => (code[sample] = { ...code[sample], ...change })
+
+const ringFixed = ref(false)
+const energyFixed = ref(false)
 
 const system = ref<'unix' | 'windows'>('unix')
 const command = ref(UNIX)
@@ -265,6 +295,7 @@ onBeforeUnmount(() => watcher?.disconnect())
         </p>
       </div>
       <div class="get">
+        <RaceScene />
         <BenchChart />
       </div>
     </section>
@@ -289,10 +320,11 @@ onBeforeUnmount(() => watcher?.disconnect())
           <p>
             <template v-for="(piece, i) in pieces(item.text)" :key="i"><code v-if="i % 2">{{ piece }}</code><template v-else>{{ piece }}</template></template>
           </p>
-          <div class="eco-sample" v-html="samples[item.sample]" />
+          <LitCode :html="samples[item.sample]" :lit="code[item.sample]?.lit" :swaps="code[item.sample]?.swaps" :gone="code[item.sample]?.gone" />
         </div>
         <div class="get result">
-          <CommandOutput :text="item.output" />
+          <component :is="scenes[item.sample]" v-if="scenes[item.sample]" @code="report(item.sample, $event)" />
+          <CommandOutput v-else :text="item.output" />
           <p><a class="go" :href="item.link">{{ item.more }}</a></p>
         </div>
       </div>
@@ -316,10 +348,12 @@ onBeforeUnmount(() => watcher?.disconnect())
           <p>
             <template v-for="(piece, i) in pieces(item.text)" :key="i"><code v-if="i % 2">{{ piece }}</code><template v-else>{{ piece }}</template></template>
           </p>
-          <div class="eco-sample" v-html="samples[item.sample]" />
+          <LitCode :html="samples[item.sample]" :lit="code[item.sample]?.lit" :swaps="code[item.sample]?.swaps" :gone="code[item.sample]?.gone" />
         </div>
         <div class="get result">
-          <CommandOutput :text="item.output" />
+          <component :is="scenes[item.sample]" v-if="scenes[item.sample]" @code="report(item.sample, $event)" />
+          <SlugScene v-if="item.sample === 'slug'" @code="report('slug', $event)" />
+          <CommandOutput v-if="!scenes[item.sample]" :text="item.output" />
           <p><a class="go" :href="item.link">{{ item.more }}</a></p>
         </div>
       </div>
@@ -334,70 +368,86 @@ onBeforeUnmount(() => watcher?.disconnect())
       </div>
 
       <div class="pair">
-        <div class="write">
-          <p>Any number is smaller than itself plus one. Obviously, right?</p>
-          <div class="eco-sample" v-html="samples.law" />
+        <div class="write pinned">
+          <h3>Any number is smaller than itself plus one</h3>
+          <p>
+            Obviously, right? Turn the ring. Every step goes up, until the largest <code>int32</code> wraps around to
+            the smallest. <code>echoc prove</code> finds that one number.
+          </p>
+          <div class="systems" role="group" aria-label="Which numbers the law is about">
+            <button type="button" :aria-pressed="!ringFixed" @click="ringFixed = false">Every number</button>
+            <button type="button" :aria-pressed="ringFixed" @click="ringFixed = true">All but the largest</button>
+          </div>
+          <div class="eco-sample" v-html="ringFixed ? samples.law_fixed : samples.law" />
         </div>
         <div class="get result">
-          <CommandOutput
-            :text="`$ echoc prove law.eco
-[error] LawRefuted  law.eco:1:5
-
-  The law 'next_is_greater' is false.
-
-  1 | law next_is_greater(int32 $a) => $a < $a + 1;
-    :     ^^^^^^^^^^^^^^^
-  2 |
-
-  note: it fails for $a = 2147483647
-
-1 error, nothing was compiled.
-refuted  main/law.eco::next_is_greater
-0 laws proven, 1 not proven`"
-          />
+          <RingScene :fixed="ringFixed" />
         </div>
       </div>
 
       <div class="pair">
-        <div class="write">
-          <p>That is the largest <code>int32</code>. Add one and it wraps around. So say where the claim holds, and it does.</p>
-          <div class="eco-sample" v-html="samples.law_fixed" />
-        </div>
-        <div class="get result">
-          <CommandOutput :text="'$ echoc prove law.eco\nproven  main/law.eco::next_is_greater\n1 law proven'" />
+        <div class="write pinned">
+          <h3>Never less than empty</h3>
+          <p>
+            You can't use more energy than a cell holds, the function makes sure of it. Try to break it yourself, then
+            let the compiler try.
+          </p>
+          <div class="systems" role="group" aria-label="Which uses the law is about">
+            <button type="button" :aria-pressed="!energyFixed" @click="energyFixed = false">Any use</button>
+            <button type="button" :aria-pressed="energyFixed" @click="energyFixed = true">Only 0 and up</button>
+          </div>
+          <div class="eco-sample" v-html="energyFixed ? samples.energy_fixed : samples.energy" />
           <p>
             No sampled inputs, no fuzzing. It is a proof, or a value that breaks it. Sometimes the compiler gets
             stuck, and then it says that.
           </p>
           <p><a class="go" href="/language/laws">How laws work</a></p>
         </div>
+        <div class="get result">
+          <EnergyScene :fixed="energyFixed" />
+        </div>
       </div>
     </section>
 
-    <section class="pair" aria-labelledby="memory">
-      <div class="write">
-        <h2 id="memory">No garbage collector, and no free() either.</h2>
-        <p>
-          Values are cleaned up when their owner goes away, and shared objects when the last one using them does. When
-          you give a value away, you write <code>mv</code>, so anyone reading the code sees it leave.
-        </p>
-        <div class="eco-sample" v-html="samples.move" />
+    <section aria-labelledby="memory">
+      <div class="pair">
+        <div class="write">
+          <h2 id="memory">No garbage collector, and no free() either.</h2>
+          <p>
+            Values are cleaned up when their owner goes away, and shared objects when the last one using them does.
+            You can tell from the code when that is.
+          </p>
+          <LitCode :html="samples.star" :lit="code.star?.lit" />
+        </div>
+        <div class="get result">
+          <StarScene @code="report('star', $event)" />
+        </div>
       </div>
-      <div class="get result low">
-        <p>Using it afterwards is an error, not a crash at three in the morning.</p>
-        <CommandOutput
-          :text="`[error] UseAfterMove  move.eco:8:6
 
-  '$guests' has been moved out of.
+      <div class="pair">
+        <div class="write">
+          <h3>Given away is gone</h3>
+          <p>
+            When you give a value away, you write <code>mv</code>, so anyone reading the code sees it leave.
+          </p>
+          <div class="eco-sample" v-html="samples.move" />
+        </div>
+        <div class="get result low">
+          <p>Using it afterwards is an error, not a crash at three in the morning.</p>
+          <CommandOutput
+          :text="`[error] UseAfterMove  move.eco:7:6
 
-  7 | archive(mv $guests);
-  8 | echo $guests->count();
-    :      ^^^^^^^
-  9 |
+  '$crew' has been moved out of.
+
+  6 | dispatch(mv $crew);
+  7 | echo $crew->count();
+    :      ^^^^^
+  8 |
 
 1 error, nothing was compiled.`"
         />
-        <p><a class="go" href="/memory/ownership">Ownership and moving</a></p>
+          <p><a class="go" href="/memory/ownership">Ownership and moving</a></p>
+        </div>
       </div>
     </section>
 
@@ -519,9 +569,9 @@ h2 {
   max-width: 13em;
   font-family: var(--land-display);
   font-size: clamp(2rem, 3.1vw, 3rem);
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  font-weight: 300;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
   text-wrap: balance;
   color: #f1f3f6;
 }
@@ -534,10 +584,10 @@ h2.big {
 h3 {
   margin: 0;
   font-family: var(--land-display);
-  font-size: 1.5rem;
-  font-weight: 500;
+  font-size: 1.625rem;
+  font-weight: 300;
   line-height: 1.3;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   text-wrap: balance;
   color: #f1f3f6;
 }
@@ -599,10 +649,60 @@ p + .eco-output {
 }
 
 /* the answer sits beside the code, not beside the heading */
+.result > .scene + .eco-output {
+  margin-top: 1.5rem;
+}
+
 .result {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+}
+
+/* a picture starts at the top, and where it opens a section, right at the line */
+.result:has(> .scene) {
+  justify-content: flex-start;
+}
+
+@media (min-width: 901px) {
+  section.pair > .get:has(> .scene),
+  section > .pair:first-child > .get:has(> .scene) {
+    padding-top: 0;
+  }
+
+  /* with nothing beside the heading, the first picture starts there */
+  section:has(> .opening > .get:empty) {
+    display: grid;
+    grid-template: auto 1fr / 1fr 1fr;
+  }
+
+  section:has(> .opening > .get:empty) > * {
+    grid-column: 1 / -1;
+  }
+
+  section > .opening:has(> .get:empty),
+  section > .opening:has(> .get:empty) + .pair {
+    display: contents;
+  }
+
+  section > .opening > .get:empty {
+    display: none;
+  }
+
+  section > .opening:has(> .get:empty) > .write {
+    grid-area: 1 / 1;
+  }
+
+  section > .opening:has(> .get:empty) + .pair > .write {
+    grid-area: 2 / 1;
+    /* without a box of its own the pair can't hold it, and it would slide over the next one */
+    position: static;
+  }
+
+  section > .opening:has(> .get:empty) + .pair > .get {
+    grid-area: 1 / 2 / span 2;
+    padding-top: 0;
+  }
 }
 
 /* ------------------------------------------------------------- run and ship */
@@ -742,30 +842,18 @@ figcaption {
 
 .systems {
   display: flex;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 2.5rem;
 }
 
-.systems button {
-  height: 2.75rem;
-  border-bottom: 2px solid transparent;
-  font-size: 0.9375rem;
-  color: var(--land-quiet);
-  cursor: pointer;
-  transition: color 0.2s, border-color 0.2s;
-}
-
-.systems button:hover {
-  color: var(--land-text);
-}
-
-.systems button[aria-pressed='true'] {
-  border-color: var(--eco-brand-500);
-  color: var(--land-text);
-}
-
-.systems + .box {
+.systems + .box,
+.systems + .eco-sample {
   margin-top: 1rem;
+}
+
+.laws .systems {
+  margin-top: 1.5rem;
 }
 
 .platforms li {
@@ -855,6 +943,13 @@ figcaption {
     margin-top: 1.75rem;
     padding-block: 1.5rem;
     background: var(--land-raised);
+  }
+
+  /* a scene brings its own dark */
+  .landing section > .pair > .result:has(> .scene) {
+    padding-top: 0;
+    padding-bottom: 0;
+    background: none;
   }
 
   section {

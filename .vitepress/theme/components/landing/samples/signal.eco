@@ -1,0 +1,17 @@
+enum Signal {
+    case silence;
+    case message(string $words);
+    case lost(string $reason);
+}
+
+function decode(const Signal& $signal) : string {
+    return match ($signal) {
+        .silence => 'nothing out there',
+        .message($words) => "they say {$words}",
+        .lost($reason) => "lost, {$reason}",
+    };
+}
+
+echo decode(.silence);
+echo decode(.message('hello'));
+echo decode(.lost('too much static'));

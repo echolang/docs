@@ -1,15 +1,15 @@
 use http::{Server, Request, Response};
 
-$db = guard sqlite::Database::open('menu.sqlite');
+$db = guard sqlite::Database::open('gates.sqlite');
 $app = Server();
 
-$app->get('/price/{pizza}', function(Request $req) : Response {
-    $query = guard $db->prepare('SELECT price FROM menu WHERE pizza = ?');
-    guard $query->bind([.text($req->param('pizza') ?? '')]);
+$app->get('/distance/{gate}', function(Request $req) : Response {
+    $query = guard $db->prepare('SELECT distance FROM gates WHERE name = ?');
+    guard $query->bind([.text($req->param('gate') ?? '')]);
     guard $query->step();
 
-    $price = guard $query->int(0) else { return .notFound(); }
-    return Response(json: "\{\"price\": {$price}}");
+    $distance = guard $query->int(0) else { return .notFound(); }
+    return Response(json: "\{\"distance\": {$distance}}");
 });
 
 guard $app->listen('127.0.0.1', 8080);

@@ -1,0 +1,65 @@
+{
+  "echoc": "0.19.0",
+  "cpu": "Apple M5 Max",
+  "signals": {
+    "": "[error] signal.eco:8:12\n\n  A 'match' has to have at least one arm - it is what the value it produces comes from.\n\n  7 | function decode(const Signal& $signal) : string {\n  8 |     return match ($signal) {\n    :            ^^^^^\n  9 |     };\n\n[error] signal.eco:8:12\n\n  this 'match' does not cover every case of 'Signal' - 3 are left out. Name silence, message, lost, or add an 'else' arm.\n\n  7 | function decode(const Signal& $signal) : string {\n  8 |     return match ($signal) {\n    :            ^^^^^\n  9 |     };\n\n2 errors, nothing was compiled.",
+    "silence": "[error] signal.eco:8:12\n\n  this 'match' does not cover every case of 'Signal' - 2 are left out. Name message, lost, or add an 'else' arm.\n\n  7 | function decode(const Signal& $signal) : string {\n  8 |     return match ($signal) {\n    :            ^^^^^\n  9 |         .silence => 'nothing out there',\n\n1 error, nothing was compiled.",
+    "message": "[error] signal.eco:8:12\n\n  this 'match' does not cover every case of 'Signal' - 2 are left out. Name silence, lost, or add an 'else' arm.\n\n  7 | function decode(const Signal& $signal) : string {\n  8 |     return match ($signal) {\n    :            ^^^^^\n  9 |         .message($words) => \"they say {$words}\",\n\n1 error, nothing was compiled.",
+    "silence message": "[error] signal.eco:8:12\n\n  this 'match' does not cover every case of 'Signal' - one is left out. Name lost, or add an 'else' arm.\n\n  7 | function decode(const Signal& $signal) : string {\n  8 |     return match ($signal) {\n    :            ^^^^^\n  9 |         .silence => 'nothing out there',\n\n1 error, nothing was compiled.",
+    "lost": "[error] signal.eco:8:12\n\n  this 'match' does not cover every case of 'Signal' - 2 are left out. Name silence, message, or add an 'else' arm.\n\n  7 | function decode(const Signal& $signal) : string {\n  8 |     return match ($signal) {\n    :            ^^^^^\n  9 |         .lost($reason) => \"lost, {$reason}\",\n\n1 error, nothing was compiled.",
+    "silence lost": "[error] signal.eco:8:12\n\n  this 'match' does not cover every case of 'Signal' - one is left out. Name message, or add an 'else' arm.\n\n  7 | function decode(const Signal& $signal) : string {\n  8 |     return match ($signal) {\n    :            ^^^^^\n  9 |         .silence => 'nothing out there',\n\n1 error, nothing was compiled.",
+    "message lost": "[error] signal.eco:8:12\n\n  this 'match' does not cover every case of 'Signal' - one is left out. Name silence, or add an 'else' arm.\n\n  7 | function decode(const Signal& $signal) : string {\n  8 |     return match ($signal) {\n    :            ^^^^^\n  9 |         .message($words) => \"they say {$words}\",\n\n1 error, nothing was compiled.",
+    "silence message lost": "nothing out there\nthey say hello\nlost, too much static"
+  },
+  "threads": [
+    [
+      0,
+      1003
+    ],
+    [
+      41,
+      965
+    ],
+    [
+      106,
+      903
+    ],
+    [
+      187,
+      822
+    ],
+    [
+      279,
+      731
+    ],
+    [
+      382,
+      628
+    ],
+    [
+      491,
+      516
+    ],
+    [
+      608,
+      397
+    ],
+    [
+      731,
+      272
+    ],
+    [
+      863,
+      139
+    ],
+    [
+      1007,
+      0
+    ]
+  ],
+  "star": [
+    "three claws hold it",
+    "one claw left",
+    "the star goes out"
+  ]
+}

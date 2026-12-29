@@ -145,7 +145,7 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: true,
   
-  srcExclude: ['README.md', 'PRODUCT.md', 'DESIGN.md'],
+  srcExclude: ['README.md', 'PRODUCT.md', 'DESIGN.md', 'AGENTS.md'],
   sitemap: {
     hostname: 'https://echoc.dev/',
   },

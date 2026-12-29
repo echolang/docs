@@ -2,5 +2,5 @@ extern {
     function strlen(ptr<const uint8> $text) : usize;
 }
 
-$word = 'espresso';
+$word = 'obsidian';
 echo strlen($word->cstr());

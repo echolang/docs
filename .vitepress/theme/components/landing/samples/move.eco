@@ -1,8 +1,7 @@
-function archive(mv array<string> $names) : void
-{
-    echo $names->count();
+function dispatch(mv array<string> $team) : void {
+    echo $team->count();
 }
 
-$guests = ['Ada', 'Grace'];
-archive(mv $guests);
-echo $guests->count();
+$crew = ['Ada', 'Grace'];
+dispatch(mv $crew);
+echo $crew->count();

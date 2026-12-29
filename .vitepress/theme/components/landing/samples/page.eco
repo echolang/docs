@@ -1,7 +1,6 @@
 const string PAGE = std::embed::text('page.html');
 
-function render(const string& $name) : string
-{
+function render(const string& $name) : string {
     return str::replace(PAGE, '{name}', $name);
 }
 

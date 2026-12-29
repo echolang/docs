@@ -1,0 +1,18 @@
+enum GateError { case tooMany(int32 $places); }
+
+function places(int32 $crew) : result<int32, GateError> {
+    if ($crew > 8) { return .error(.tooMany(8)); }
+    return .ok($crew);
+}
+
+function open(int32 $crew) : result<string, GateError> {
+    $team = try places($crew);
+    return .ok("the gate opens for {$team}");
+}
+
+echo match (open(12)) {
+    .ok($status) => $status,
+    .error($why) => match ($why) {
+        .tooMany($places) => "the gate takes {$places} at most",
+    },
+};

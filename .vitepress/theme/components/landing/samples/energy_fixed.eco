@@ -1,0 +1,8 @@
+function remaining(int32 $stored, int32 $used) : int32 {
+    if ($used > $stored) { return 0; }
+    return $stored - $used;
+}
+
+law remaining::never_negative(int32 $stored, int32 $used)
+    where $stored >= 0 && $used >= 0
+    => remaining($stored, $used) >= 0;

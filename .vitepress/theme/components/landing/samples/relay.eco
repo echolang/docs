@@ -1,0 +1,24 @@
+interface Stone {
+    const function pass(int64 $n) : int64;
+}
+
+class Square : Stone {
+    const function pass(int64 $n) : int64 { return $n * $n; }
+}
+
+class Toll : Stone {
+    const function pass(int64 $n) : int64 { return $n - 4; }
+}
+
+class Twin : Stone {
+    const function pass(int64 $n) : int64 { return $n * 2; }
+}
+
+array<Stone> $path = [Square(), Toll(), Twin()];
+int64 $beams = 5;
+
+foreach ($path as const &$stone) {
+    $beams = $stone->pass($beams);
+}
+
+echo $beams;

@@ -1,0 +1,11 @@
+class Star {
+    destructor() { echo 'the star goes out'; }
+}
+
+$star = Star();
+{
+    $left = $star;
+    $right = $star;
+    echo 'three claws hold it';
+}
+echo 'one claw left';

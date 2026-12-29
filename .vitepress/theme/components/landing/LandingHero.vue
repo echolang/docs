@@ -5,33 +5,23 @@ import CommandOutput from './CommandOutput.vue'
 import InstallCommand from './InstallCommand.vue'
 import PauseButton from './PauseButton.vue'
 import { data as samples } from './samples.data'
-import { mountShockwave, type ShockwaveHandle } from './shockwave'
+import { mountHero, type HeroHandle } from './hero'
 
 defineProps<{ command: string }>()
 
-const stage = ref<HTMLElement | null>(null)
+const canvas = ref<HTMLCanvasElement | null>(null)
 const live = ref(false)
 const paused = ref(false)
 const still = ref(false)
-let scene: ShockwaveHandle | null = null
-let gone = false
+let scene: HeroHandle | null = null
 
-onMounted(async () => {
+onMounted(() => {
   still.value = matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!stage.value) return
-  try {
-    const mounted = await mountShockwave(stage.value)
-    if (gone) return mounted?.destroy()
-    scene = mounted
-    live.value = !!mounted
-  } catch (e) {
-    // the still image behind the canvas stays
-    console.error('[hero] the wave field failed to mount', e)
-  }
+  // the picture stays behind it, and is all there is without WebGL
+  if (canvas.value) scene = mountHero(canvas.value, canvas.value.parentElement!, () => (live.value = true))
 })
 
 onBeforeUnmount(() => {
-  gone = true
   scene?.destroy()
   scene = null
 })
@@ -56,11 +46,11 @@ function toggle() {
     </div>
 
     <div class="get" :class="{ touchable: live && !still }">
-      <div ref="stage" class="field" :class="{ live }" aria-hidden="true" />
+      <div class="field" aria-hidden="true" />
+      <canvas ref="canvas" class="field" :class="{ live }" aria-hidden="true" />
       <div class="shade" aria-hidden="true" />
-      <p class="side">You get</p>
       <div class="result">
-        <p class="binary">hello, 684 KB, one native binary</p>
+        <p class="binary">hello, 684 KB, <span>one native binary</span></p>
         <CommandOutput :text="'$ curl localhost:8080\nEcho!'" />
       </div>
       <PauseButton v-if="live && !still" class="stop" :paused="paused" what="the wave animation" @toggle="toggle" />
@@ -104,10 +94,6 @@ function toggle() {
   font-size: 1rem;
   line-height: 1.5rem;
   color: var(--land-quiet);
-}
-
-.get .side {
-  color: #b3bcc8;
 }
 
 h1 {
@@ -156,38 +142,49 @@ h1 {
 .shade {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .field {
-  background: url('/landing/field.webp') left center / cover;
+  background: url('/landing/field.webp') 34% 50% / cover;
 }
 
-.field.live {
+canvas.field {
   background: none;
+  opacity: 0;
+  transition: opacity 0.6s;
 }
 
-/* holds the field back where the words sit */
+canvas.live {
+  opacity: 1;
+}
+
+/* the words are over the darkest water */
 .shade {
-  background: radial-gradient(ellipse 30rem 13rem at 14rem 41%, rgb(9 10 14 / 0.82) 25%, rgb(9 10 14 / 0) 100%),
-    radial-gradient(ellipse 12rem 6rem at 5rem 9%, rgb(9 10 14 / 0.8), rgb(9 10 14 / 0) 100%);
+  background: radial-gradient(ellipse 27rem 13rem at 7rem 100%, rgb(9 10 14 / 0.85) 25%, rgb(9 10 14 / 0) 100%);
   pointer-events: none;
 }
 
 .result {
   position: absolute;
-  top: 47%;
+  bottom: 1.5rem;
   left: var(--land-gutter);
-  right: 1rem;
+  right: calc(var(--land-edge) + 4rem);
 }
 
 .binary {
-  margin: 0 0 1rem;
+  margin: 0 0 0.75rem;
   font-family: var(--land-display);
   font-size: clamp(1.375rem, 2vw, 1.875rem);
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.012em;
   color: #f1f3f6;
+}
+
+.binary span {
+  display: block;
 }
 
 .stop {
@@ -207,19 +204,14 @@ h1 {
   }
 
   .get {
-    height: 25rem;
+    height: clamp(30rem, 78vw, 40rem);
     padding: 1.75rem var(--land-edge) 0;
     border-top: 1px solid var(--land-line);
     overflow: hidden;
   }
 
   .result {
-    top: 40%;
     left: var(--land-edge);
-  }
-
-  .shade {
-    background: radial-gradient(ellipse 26rem 11rem at 9rem 52%, rgb(9 10 14 / 0.82) 25%, rgb(9 10 14 / 0) 100%);
   }
 
   .stop {
