@@ -1,0 +1,500 @@
+/* The navbar, the sidebar and what opens from them. Rules here beat scoped styles of the default theme by one
+   more class; where that is not enough they carry `!important`. */
+
+/* ---------------------------------------------------------------- navbar */
+
+.VPNavBar,
+.VPNavBar.top,
+.VPNavBar:not(.top) {
+  border-bottom: 0;
+  background-color: var(--eco-ground) !important;
+  box-shadow: 0 1px var(--eco-line-strong);
+}
+
+@supports (backdrop-filter: blur(0)) {
+  .VPNavBar:not(.top):not(.screen-open) {
+    background-color: color-mix(in srgb, var(--eco-ground) 93%, transparent) !important;
+    backdrop-filter: blur(14px);
+  }
+}
+
+.VPNavBar .content-body,
+.VPNavBar .title,
+.VPNavBar .divider,
+.VPNavBar .divider-line {
+  background-color: transparent !important;
+}
+
+.VPNavBar .title {
+  border-bottom: 0 !important;
+}
+
+.VPNavBar .VPNavBarTitle .title {
+  gap: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--eco-ink);
+}
+
+.VPNavBar .VPNavBarTitle .logo {
+  width: 1.625rem;
+  height: 1.625rem;
+  margin-right: 0;
+}
+
+.VPNavBar .VPNavBarMenuLink {
+  position: relative;
+  isolation: isolate;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--eco-muted);
+}
+
+.VPNavBar .VPNavBarMenuLink:hover,
+.VPNavBar .VPNavBarMenuLink.active {
+  color: var(--eco-ink);
+}
+
+/* where you are: a tile in brackets */
+.VPNavBarMenuLink.active::before {
+  --fill: rgb(var(--eco-tint) / 0.07);
+
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(50% - 0.875rem) 0;
+}
+
+.VPNavBar .VPNavBarAppearance::before,
+.VPNavBar .VPNavBarSocialLinks::before {
+  height: 1rem !important;
+  background-color: var(--eco-line-strong) !important;
+}
+
+.VPNavBar .VPSocialLink,
+.VPNavScreen .VPSocialLink {
+  color: var(--eco-muted);
+}
+
+.VPNavBar .VPSocialLink:hover,
+.VPNavScreen .VPSocialLink:hover {
+  color: var(--eco-ink);
+}
+
+.VPNavBar .VPSocialLink > [class^='vpi-social-'] {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* ---------------------------------------------------------------- search */
+
+@media (min-width: 768px) {
+  .VPNavBar .DocSearch-Button.DocSearch-Button {
+    width: 11.5rem;
+    height: 1.75rem;
+    padding: 0 0.5rem 0 0.625rem;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 767px) {
+  .VPNavBar .DocSearch-Button.DocSearch-Button {
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+  }
+}
+
+.VPNavBar .DocSearch-Button.DocSearch-Button:hover {
+  --edge: rgb(var(--eco-tint) / 0.24);
+}
+
+.VPNavBar .DocSearch-Button .DocSearch-Button-Placeholder {
+  margin-top: 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--eco-quiet);
+}
+
+.VPNavBar .DocSearch-Button .DocSearch-Button-Key,
+.VPNavBar .DocSearch-Button .DocSearch-Button-Key + .DocSearch-Button-Key {
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: var(--eco-caption);
+  color: var(--eco-quiet);
+}
+
+.VPNavBar .DocSearch-Button .DocSearch-Button-Key:first-child {
+  line-height: 1.25rem;
+}
+
+.VPNavBar .DocSearch-Button .DocSearch-Button-Key:first-child::after {
+  display: block;
+  margin-right: 0.1875rem;
+  font: var(--eco-caption);
+  color: inherit;
+}
+
+.VPLocalSearchBox .backdrop.backdrop {
+  backdrop-filter: blur(6px);
+}
+
+body .VPLocalSearchBox .shell {
+  --cut: 10px;
+  --fill: var(--eco-raised);
+  --edge: var(--eco-line-strong);
+  --slash: var(--eco-quiet);
+
+  width: min(100vw - 3.75rem, 46rem);
+  padding: 1rem;
+  gap: 0.875rem;
+}
+
+body .VPLocalSearchBox .shell .search-bar {
+  padding: 0 0.375rem;
+}
+
+body .VPLocalSearchBox .shell .search-bar:focus-within {
+  --edge: var(--eco-accent);
+}
+
+body .VPLocalSearchBox .search-input {
+  height: 2.5rem;
+  outline: none;
+  font-size: 1rem;
+  color: var(--eco-ink);
+  caret-color: var(--eco-accent);
+}
+
+/* the dialog brings its own */
+body .VPLocalSearchBox .search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+body .VPLocalSearchBox .local-search-icon {
+  font-size: 1rem;
+  color: var(--eco-quiet);
+}
+
+body .VPLocalSearchBox .results {
+  gap: 1px;
+}
+
+/* a chosen row: a quiet fill with small cut corners, as in the file window of echOS */
+body .VPLocalSearchBox .result {
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+
+body .VPLocalSearchBox .result > div {
+  margin: 0.625rem 0.75rem;
+}
+
+body .VPLocalSearchBox .result.selected {
+  background: rgb(var(--eco-tint) / 0.08);
+}
+
+body .VPLocalSearchBox .result .title {
+  font-size: 0.875rem;
+  color: var(--eco-muted);
+}
+
+body .VPLocalSearchBox .result .title.main {
+  font-weight: 400;
+  color: var(--eco-ink);
+}
+
+body .VPLocalSearchBox .result.selected .titles {
+  color: var(--eco-ink) !important;
+}
+
+body .VPLocalSearchBox .excerpt-gradient-top,
+body .VPLocalSearchBox .excerpt-gradient-bottom {
+  display: none;
+}
+
+body .VPLocalSearchBox .search-keyboard-shortcuts {
+  opacity: 1;
+  font: var(--eco-caption);
+  letter-spacing: var(--eco-caption-tracking);
+  text-transform: uppercase;
+  color: var(--eco-quiet);
+}
+
+body .VPLocalSearchBox .search-keyboard-shortcuts kbd {
+  min-width: 0;
+  padding: 0.1875rem 0.375rem;
+  border: 0;
+  border-radius: 0;
+  background: rgb(var(--eco-tint) / 0.08);
+  box-shadow: none;
+  font: inherit;
+}
+
+@media (max-width: 767px) {
+  body .VPLocalSearchBox .shell {
+    width: 100vw;
+    clip-path: none;
+  }
+}
+
+/* ---------------------------------------------------------- theme switch */
+
+.VPSwitch.VPSwitchAppearance {
+  width: 2.375rem;
+  height: 1.25rem;
+  border: 0;
+  border-radius: 0;
+  background: rgb(var(--eco-tint) / 0.04);
+  box-shadow: inset 0 0 0 1px rgb(var(--eco-tint) / 0.18);
+}
+
+.VPSwitch.VPSwitchAppearance:hover {
+  box-shadow: inset 0 0 0 1px var(--eco-accent);
+}
+
+.VPSwitch.VPSwitchAppearance .check {
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 0;
+  background: var(--eco-ink);
+  box-shadow: none;
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+}
+
+.dark .VPSwitch.VPSwitchAppearance .check {
+  transform: translateX(1.125rem);
+}
+
+.VPSwitch.VPSwitchAppearance .icon {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.VPSwitch.VPSwitchAppearance .icon [class^='vpi-'] {
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  color: var(--eco-ground);
+}
+
+/* --------------------------------------------------------------- sidebar */
+
+@media (min-width: 960px) {
+  .VPSidebar.VPSidebar {
+    padding-top: calc(var(--vp-nav-height) + 1.5rem);
+    box-shadow: inset -1px 0 var(--eco-line);
+    scrollbar-width: thin;
+    scrollbar-color: var(--eco-line-strong) transparent;
+  }
+
+  /* the bar above it is not see-through here */
+  .VPSidebar .curtain {
+    display: none;
+  }
+}
+
+.VPSidebar .group + .group {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.VPSidebar .VPSidebarItem.level-0 {
+  padding-bottom: 1.75rem;
+}
+
+.VPSidebar .VPSidebarItem.level-0.collapsed {
+  padding-bottom: 0.125rem;
+}
+
+/* the last closed caption before an open group */
+.VPSidebar .group:has(> .collapsed) + .group:has(> :not(.collapsed)) {
+  padding-top: 0.75rem;
+}
+
+.VPSidebar .VPSidebarItem.level-0 > .item {
+  align-items: center;
+}
+
+.VPSidebar .VPSidebarItem.level-0 > .item > .text {
+  padding: 0.25rem 0;
+  font: var(--eco-caption);
+  letter-spacing: var(--eco-caption-tracking);
+  text-transform: uppercase;
+  color: var(--eco-quiet);
+  transition: color 0.2s;
+}
+
+.VPSidebar .VPSidebarItem.level-0.has-active > .item > .text,
+.VPSidebar .VPSidebarItem.level-0 > .item:hover > .text {
+  color: var(--eco-ink);
+}
+
+/* rows reach out of the column, so that their text lines up with the captions */
+.VPSidebar .VPSidebarItem:not(.level-0) > .item {
+  width: auto;
+  margin: 0 -0.75rem;
+}
+
+.VPSidebar .VPSidebarItem:not(.level-0) > .item > .link {
+  position: relative;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+
+.VPSidebar .VPSidebarItem:not(.level-0) > .item .text {
+  padding: 0.1875rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--eco-muted) !important;
+}
+
+.VPSidebar .VPSidebarItem:not(.level-0) > .item > .link:hover {
+  background: rgb(var(--eco-tint) / 0.045);
+}
+
+.VPSidebar .VPSidebarItem:not(.level-0) > .item > .link:hover .text,
+.VPSidebar .VPSidebarItem.is-active:not(.level-0) > .item > .link .text {
+  color: var(--eco-ink) !important;
+}
+
+.VPSidebar .VPSidebarItem.is-active:not(.level-0) > .item > .link {
+  background: rgb(var(--eco-tint) / 0.08);
+}
+
+.VPSidebar .VPSidebarItem.is-active:not(.level-0) > .item > .link::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 2px;
+  height: 0.875rem;
+  background: var(--eco-accent);
+  transform: translateY(-50%);
+}
+
+.VPSidebar .VPSidebarItem .indicator {
+  display: none;
+}
+
+.VPSidebar .VPSidebarItem.level-1 > .items {
+  padding-left: 0.875rem;
+  border-left: 0;
+}
+
+.VPSidebar .VPSidebarItem .caret {
+  width: 1.875rem;
+  height: 1.875rem;
+  margin-right: 0;
+}
+
+.VPSidebar .VPSidebarItem .caret-icon {
+  font-size: 0.875rem;
+}
+
+/* in line with the arrows of the rows, which reach out of the column */
+.VPSidebar .VPSidebarItem.level-0 > .item > .caret {
+  height: 1.75rem;
+  margin-right: -0.75rem;
+}
+
+@media (pointer: coarse) {
+  .VPSidebar .VPSidebarItem:not(.level-0) > .item .text {
+    padding-block: 0.625rem;
+    font-size: 0.9375rem;
+  }
+
+  .VPSidebar .VPSidebarItem.level-0 > .item > .text {
+    padding-block: 0.75rem;
+  }
+
+  .VPSidebar .VPSidebarItem .caret,
+  .VPSidebar .VPSidebarItem.level-0 > .item > .caret {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+/* ----------------------------------------------------------------- menus */
+
+.VPFlyout .menu .VPMenu,
+body .VPLocalNavOutlineDropdown .items {
+  --cut: 8px;
+  --fill: var(--eco-raised);
+  --edge: var(--eco-line-strong);
+  --slash: var(--eco-quiet);
+}
+
+/* the default theme paints its two halves, which would hide the cut corners */
+body .VPLocalNavOutlineDropdown .items .header,
+body .VPLocalNavOutlineDropdown .items .outline {
+  background: none;
+}
+
+body .VPLocalNavOutlineDropdown .items .header {
+  border-bottom: 1px solid var(--eco-line);
+}
+
+body .VPLocalNavOutlineDropdown .top-link {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 2.75rem;
+}
+
+.VPLocalNav .container .menu,
+.VPLocalNav .container .VPLocalNavOutlineDropdown > button {
+  font: var(--eco-caption);
+  line-height: 1.5rem;
+  letter-spacing: var(--eco-caption-tracking);
+  text-transform: uppercase;
+  color: var(--eco-muted);
+}
+
+.VPNavScreen .VPNavScreenMenuLink {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--eco-text);
+}
+
+.VPNavScreen .VPNavScreenAppearance {
+  padding-inline: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.VPNavScreen .VPNavScreenAppearance .text {
+  font: var(--eco-caption);
+  letter-spacing: var(--eco-caption-tracking);
+  text-transform: uppercase;
+  color: var(--eco-quiet);
+}
+
+/* six links do not fit a small tablet at their usual spacing */
+@media (min-width: 768px) and (max-width: 959px) {
+  .VPNavBar .VPNavBarMenuLink {
+    padding: 0 0.5rem;
+  }
+
+  .VPNavBar .DocSearch-Button.DocSearch-Button {
+    width: auto;
+  }
+
+  .VPNavBar .VPNavBarMenuLink.vp-external-link-icon::after,
+  .VPNavBar .DocSearch-Button .DocSearch-Button-Keys {
+    display: none;
+  }
+
+  .VPNavBar .VPNavBarAppearance::before,
+  .VPNavBar .VPNavBarSocialLinks::before {
+    margin-inline: 0.5rem !important;
+  }
+}

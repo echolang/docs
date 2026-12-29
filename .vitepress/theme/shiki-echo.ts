@@ -1,32 +1,27 @@
 import type { ThemeRegistrationRaw } from 'shiki'
 
-// One token theme for both colour modes. That is not a shortcut: the design this site follows keeps code
-// blocks dark on a white page, so a light variant would never be shown. Passing a single theme (rather than
+// One token theme for both colour modes: code blocks are dark on a light page too. A single theme (rather than
 // a { light, dark } pair) also keeps Shiki from emitting a --shiki-light/--shiki-dark pair on every span.
 //
-// The background is deliberately `transparent`. Shiki writes its background onto the <pre> as an inline
-// style, which outranks any stylesheet — leaving it transparent lets --vp-code-block-bg on the wrapping
-// <div> decide, which is what differs between the two modes.
-//
-// Colours are the slate/brand/pink of the palette in style.css.
+// The background is `transparent` because Shiki writes it onto the <pre> as an inline style, which outranks any
+// stylesheet. The panel around it is drawn by styles/docs.css.
 export const echoTheme: ThemeRegistrationRaw = {
   name: 'echo-dark',
   type: 'dark',
 
   colors: {
     'editor.background': 'transparent',
-    'editor.foreground': '#f8fafc', // slate-50
+    'editor.foreground': '#e3e8ee',
   },
 
-  // These are Echo's own scopes, from the grammar in ../echo.tmLanguage.json. Six colours, and the split
-  // between them is what makes a line readable rather than decorated:
+  // These are Echo's own scopes, from the grammar in ../echo.tmLanguage.json. Five colours, and only keywords
+  // and data carry a tint:
   //
-  //   pink       the names — types, functions, namespaces. Most of what you scan for.
-  //   brand      the data — literals, strings, properties, attribute values.
-  //   slate-300  the keywords.
-  //   slate-400  comments and operators, which you read past.
-  //   slate-500  punctuation, which you barely read at all.
-  //   slate-50   variables and everything unnamed, which in Echo is most of a function body.
+  //   white      the names: types, functions, namespaces. Most of what you scan for.
+  //   pale       variables and everything unnamed, which in Echo is most of a function body.
+  //   blue-grey  the keywords.
+  //   green      the data: literals, strings, properties, attribute values.
+  //   grey       comments, operators and punctuation, which you read past.
   //
   // Anything the grammar leaves unscoped falls to editor.foreground above, and that is on purpose: a
   // user-declared word operator (`operator (uint64 $a)kg`) cannot be known statically, so it reads as text.
@@ -35,12 +30,12 @@ export const echoTheme: ThemeRegistrationRaw = {
       // Scopeless on purpose — this is the default foreground. It covers `$variables`, which are most of an
       // Echo body and are unreadable if every one of them is coloured, along with anything unscoped.
       settings: {
-        foreground: '#f8fafc', // slate-50
+        foreground: '#e3e8ee',
       },
     },
     {
       scope: ['comment', 'punctuation.definition.comment'],
-      settings: { foreground: '#94a3b8' }, // slate-400
+      settings: { foreground: '#8b96a5' },
     },
     {
       // Keywords, and the language constructs that behave like them. `echo` is a statement rather than a
@@ -55,11 +50,11 @@ export const echoTheme: ThemeRegistrationRaw = {
         'storage.type.class',
         'entity.name.tag',
       ],
-      settings: { foreground: '#cbd5e1' }, // slate-300
+      settings: { foreground: '#8fb0c9' },
     },
     {
       scope: ['keyword.operator'],
-      settings: { foreground: '#94a3b8' }, // slate-400
+      settings: { foreground: '#8b96a5' },
     },
     {
       scope: [
@@ -69,12 +64,12 @@ export const echoTheme: ThemeRegistrationRaw = {
         'punctuation.terminator',
         'punctuation.section',
       ],
-      settings: { foreground: '#64748b' }, // slate-500
+      settings: { foreground: '#8b96a5' },
     },
     {
       // The `$` belongs to the name it introduces, so it is not punctuation for colouring purposes.
       scope: ['punctuation.definition.variable'],
-      settings: { foreground: '#f8fafc' }, // slate-50
+      settings: { foreground: '#e3e8ee' },
     },
     {
       scope: [
@@ -89,7 +84,7 @@ export const echoTheme: ThemeRegistrationRaw = {
         'entity.other.attribute-name',
         'support.type.property-name',
       ],
-      settings: { foreground: '#66bbfd' }, // brand-300
+      settings: { foreground: '#a9cbb9' },
     },
     {
       // Types and the things that name them, which for Echo is most of what makes a line readable.
@@ -105,13 +100,13 @@ export const echoTheme: ThemeRegistrationRaw = {
         'support.type',
         'variable.language.axis',
       ],
-      settings: { foreground: '#f472b6' }, // pink-400
+      settings: { foreground: '#ffffff' },
     },
     {
       // An unknown attribute name and a binary literal are both real compile errors rather than style
       // opinions, so the grammar marks them and the theme says so out loud.
       scope: ['invalid', 'invalid.illegal'],
-      settings: { foreground: '#f472b6', fontStyle: 'underline' },
+      settings: { foreground: '#ffffff', fontStyle: 'underline' },
     },
   ],
 }

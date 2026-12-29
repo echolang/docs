@@ -262,7 +262,7 @@ const NAMES = ['Inner moon', 'Middle moon', 'Outer moon']
   <div class="scene">
     <canvas ref="canvas" role="img" :aria-label="`Three colossal stone rings inside each other, each with a moon. One turn takes them ${days.join(', ')} days. On day ${last} all three moons stand above each other, and a beam of light goes up through them.`" />
     <div class="bar">
-      <div class="scene-buttons"><button type="button" @click="play">{{ running ? 'From day 1' : 'Run' }}</button></div>
+      <div class="scene-buttons"><button class="eco-button" type="button" @click="play">{{ running ? 'From day 1' : 'Run' }}</button></div>
       <label class="scene-slide">
         <span class="visually-hidden">Day</span>
         <input :value="day" type="range" min="1" :max="last" step="1" :aria-valuetext="`Day ${day}`" @input="scrub" />
@@ -271,9 +271,9 @@ const NAMES = ['Inner moon', 'Middle moon', 'Outer moon']
     <div v-if="live" class="moons">
       <div v-for="(d, i) in days" :key="i" role="group" :aria-label="NAMES[i]">
         <span>{{ NAMES[i] }}</span>
-        <button type="button" :disabled="d <= 2" :aria-label="`${NAMES[i]}, a day less`" @click="change(i, -1)">−</button>
+        <button class="eco-button square" type="button" :disabled="d <= 2" :aria-label="`${NAMES[i]}, a day less`" @click="change(i, -1)">−</button>
         <output aria-live="polite">{{ d }} days</output>
-        <button type="button" :disabled="d >= 9" :aria-label="`${NAMES[i]}, a day more`" @click="change(i, 1)">+</button>
+        <button class="eco-button square" type="button" :disabled="d >= 9" :aria-label="`${NAMES[i]}, a day more`" @click="change(i, 1)">+</button>
       </div>
     </div>
     <div aria-live="polite"><CommandOutput :text="`$ echoc run moons.eco\n${answer}`" /></div>
@@ -294,19 +294,19 @@ const NAMES = ['Inner moon', 'Middle moon', 'Outer moon']
 }
 
 .bar button {
-  min-width: 7.25rem;
+  min-width: 6.25rem;
 }
 
 .moons {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
+  gap: 0.75rem 2.5rem;
   margin: 1.25rem 0;
 }
 
 .moons > div {
   display: grid;
-  grid-template-columns: 2.75rem 1fr 2.75rem;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   text-align: center;
 }
@@ -314,37 +314,23 @@ const NAMES = ['Inner moon', 'Middle moon', 'Outer moon']
 .moons span {
   grid-column: 1 / -1;
   margin-bottom: 0.375rem;
-  font-size: 0.875rem;
-  color: var(--land-quiet);
+  font-size: 0.8125rem;
+  color: var(--eco-quiet);
 }
 
 .moons output {
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
-.moons button {
-  height: 2.75rem;
-  border: 1px solid var(--land-line);
-  border-radius: 0.375rem;
-  font-size: 1.125rem;
-  color: var(--land-text);
-}
-
-.moons button:hover:not(:disabled) {
-  border-color: var(--land-quiet);
-}
-
-.moons button:disabled {
-  opacity: 0.35;
-}
-
-@media (max-width: 480px) {
+/* three beside each other need room: not on a phone, and not in half of a small window */
+@media (max-width: 560px), (min-width: 901px) and (max-width: 1200px) {
   .moons {
     grid-template-columns: 1fr;
   }
 
   .moons > div {
-    grid-template-columns: 1fr 2.75rem 5rem 2.75rem;
+    grid-template-columns: 1fr auto 5rem auto;
     text-align: left;
   }
 

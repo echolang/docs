@@ -1,0 +1,369 @@
+/* The article pages. */
+
+/* ------------------------------------------------------------------ text */
+
+.vp-doc {
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--eco-prose);
+}
+
+.vp-doc p,
+.vp-doc ul,
+.vp-doc ol {
+  line-height: 1.75;
+  color: inherit;
+}
+
+.vp-doc p {
+  text-wrap: pretty;
+}
+
+.vp-doc li + li {
+  margin-top: 0.25rem;
+}
+
+.vp-doc li::marker {
+  color: var(--eco-quiet);
+}
+
+/* no heavier cut of the face is loaded */
+.vp-doc strong {
+  font-weight: 500;
+  color: var(--eco-ink);
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.vp-doc h4 {
+  text-wrap: balance;
+  color: var(--eco-ink);
+}
+
+.vp-doc h1 {
+  margin-bottom: 1.75rem;
+  font-size: 2.25rem;
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.vp-doc h2 {
+  margin-top: 3.25rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--eco-line);
+  font-size: 1.625rem;
+  font-weight: 300;
+  line-height: 1.3;
+  letter-spacing: -0.022em;
+}
+
+.vp-doc h2 .header-anchor {
+  top: 1.75rem;
+}
+
+.vp-doc h3 {
+  margin-top: 2.25rem;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+
+.vp-doc h4 {
+  margin-top: 1.75rem;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.vp-doc a:not(.header-anchor) {
+  font-weight: 400;
+  color: var(--eco-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--eco-rail);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition: color 0.2s, text-decoration-color 0.2s;
+}
+
+.vp-doc a:not(.header-anchor):hover {
+  color: var(--eco-accent-text);
+  text-decoration-color: currentColor;
+}
+
+.vp-doc .header-anchor {
+  font-weight: 300;
+  color: var(--eco-accent-text);
+}
+
+.vp-doc blockquote {
+  border-left: 1px solid var(--eco-line-strong);
+  color: var(--eco-muted);
+}
+
+.vp-doc hr {
+  border-top-color: var(--eco-line);
+}
+
+/* the section's name above the title, see DocEyebrow.vue */
+.VPDoc .eco-eyebrow {
+  margin: 0 0 0.5rem;
+  font: var(--eco-caption);
+  letter-spacing: var(--eco-caption-tracking);
+  text-transform: uppercase;
+  color: var(--eco-quiet);
+}
+
+/* ------------------------------------------------------------------ code */
+
+.vp-doc :not(pre) > code {
+  padding: 0.125rem 0.3125rem;
+  border-radius: 0;
+  font-size: 0.875em;
+  font-variant-ligatures: none;
+  color: var(--eco-ink);
+  box-decoration-break: clone;
+}
+
+.vp-doc a:hover > code {
+  color: inherit;
+}
+
+.vp-doc div[class*='language-'] {
+  --cut: 8px;
+  --fill: var(--eco-raised);
+  --edge: var(--eco-line-strong);
+  --slash: var(--eco-quiet);
+
+  margin-block: 1.25rem;
+}
+
+.vp-doc [class*='language-'] pre {
+  scrollbar-width: thin;
+  scrollbar-color: var(--eco-line-strong) transparent;
+}
+
+.vp-doc [class*='language-'] code {
+  padding: 0 1.25rem;
+  font-size: 0.84375rem;
+  font-variant-ligatures: none;
+  color: var(--eco-text);
+}
+
+.vp-doc [class*='language-'] > span.lang {
+  display: none;
+}
+
+.vp-doc [class*='language-'] > button.copy,
+.vp-doc [class*='language-'] > button.copy:hover,
+.vp-doc [class*='language-'] > button.copy.copied,
+.vp-doc [class*='language-'] > button.copy:hover.copied {
+  top: 0.625rem;
+  right: 0.625rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 0;
+  background-color: #1b2027;
+  background-size: 0.875rem;
+  box-shadow: inset 0 0 0 1px rgb(var(--eco-tint) / 0.12);
+}
+
+.vp-doc [class*='language-'] > button.copy:hover {
+  box-shadow: inset 0 0 0 1px var(--eco-accent);
+}
+
+.vp-doc [class*='language-'] > button.copy.copied::before,
+.vp-doc [class*='language-'] > button.copy:hover.copied::before {
+  top: 0;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 0;
+  background-color: #1b2027;
+  font: var(--eco-caption);
+  color: var(--eco-text);
+}
+
+/* there is no hover to bring it up */
+@media (hover: none) {
+  .vp-doc [class*='language-'] > button.copy {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- tables */
+
+.vp-doc table {
+  display: table;
+  width: 100%;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.vp-doc tr,
+.vp-doc tr:nth-child(2n) {
+  border: 0;
+  background: none;
+}
+
+.vp-doc th,
+.vp-doc td {
+  padding: 0.625rem 1rem 0.625rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--eco-line);
+  vertical-align: baseline;
+}
+
+.vp-doc td {
+  font-size: 0.875rem;
+}
+
+.vp-doc th {
+  border-bottom-color: var(--eco-line-strong);
+  background: none;
+  font: var(--eco-caption);
+  letter-spacing: var(--eco-caption-tracking);
+  text-transform: uppercase;
+  color: var(--eco-quiet);
+}
+
+.vp-doc th code {
+  text-transform: none;
+}
+
+/* room for a flag like `--release`, which breaks at its dashes otherwise. Four columns have none to spare */
+.vp-doc tr:not(:has(> :nth-child(4))) > td {
+  min-width: 6.5rem;
+}
+
+@media (max-width: 640px) {
+  .vp-doc table {
+    display: block;
+  }
+}
+
+/* -------------------------------------------------------------- callouts */
+
+.vp-doc .custom-block {
+  --cut: 8px;
+  --tone: var(--eco-accent-text);
+  --slash: var(--tone);
+
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--eco-prose);
+}
+
+.vp-doc .custom-block:is(.warning, .important) {
+  --tone: var(--eco-sand-high);
+}
+
+.vp-doc .custom-block:is(.danger, .caution) {
+  --tone: var(--eco-bad);
+}
+
+.vp-doc .custom-block .custom-block-title,
+.vp-doc .custom-block.details summary {
+  margin: 0 0 0.375rem;
+  font: var(--eco-caption);
+  letter-spacing: var(--eco-caption-tracking);
+  text-transform: uppercase;
+  color: var(--tone);
+}
+
+/* --------------------------------------------------------------- outline */
+
+.VPDocAsideOutline .content.content {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.VPDocAsideOutline .outline-marker {
+  display: none;
+}
+
+.VPDocAsideOutline .outline-title.outline-title {
+  margin-bottom: 0.25rem;
+  font: var(--eco-caption);
+  letter-spacing: var(--eco-caption-tracking);
+  text-transform: uppercase;
+  color: var(--eco-quiet);
+}
+
+.VPDocAsideOutline .outline-link.outline-link {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.75rem;
+  color: var(--eco-muted);
+}
+
+.VPDocAsideOutline .outline-link.outline-link:hover {
+  color: var(--eco-ink);
+}
+
+.VPDocAsideOutline .outline-link.outline-link.active {
+  color: var(--eco-accent-text);
+}
+
+/* ---------------------------------------------------- the end of a page */
+
+.VPDocFooter .edit-info .edit-link-button {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--eco-muted);
+}
+
+.VPDocFooter .edit-info .edit-link-button:hover {
+  color: var(--eco-accent-text);
+}
+
+.VPDocFooter .edit-info .VPLastUpdated {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--eco-quiet);
+}
+
+.VPDocFooter .prev-next {
+  gap: 0.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--eco-line);
+}
+
+.VPDocFooter .prev-next .pager-link {
+  position: relative;
+  padding: 0.75rem 1rem 0.875rem;
+}
+
+.VPDocFooter .prev-next .pager-link:hover {
+  --mark: var(--eco-accent);
+  --fill: rgb(var(--eco-tint) / 0.06);
+}
+
+.VPDocFooter .prev-next .desc {
+  font: var(--eco-caption);
+  letter-spacing: var(--eco-caption-tracking);
+  text-transform: uppercase;
+  color: var(--eco-quiet);
+}
+
+.VPDocFooter .prev-next .title {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.5rem;
+  color: var(--eco-ink);
+}
+
+.VPFooter.VPFooter {
+  border-top: 1px solid var(--eco-line);
+  background: none;
+}
+
+.VPFooter .message {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--eco-quiet);
+}

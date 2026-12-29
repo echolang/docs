@@ -374,9 +374,9 @@ onBeforeUnmount(() => watcher?.disconnect())
             Obviously, right? Turn the ring. Every step goes up, until the largest <code>int32</code> wraps around to
             the smallest. <code>echoc prove</code> finds that one number.
           </p>
-          <div class="systems" role="group" aria-label="Which numbers the law is about">
-            <button type="button" :aria-pressed="!ringFixed" @click="ringFixed = false">Every number</button>
-            <button type="button" :aria-pressed="ringFixed" @click="ringFixed = true">All but the largest</button>
+          <div class="eco-segments" role="group" aria-label="Which numbers the law is about">
+            <button class="eco-segment" type="button" :aria-pressed="!ringFixed" @click="ringFixed = false">Every number</button>
+            <button class="eco-segment" type="button" :aria-pressed="ringFixed" @click="ringFixed = true">All but the largest</button>
           </div>
           <div class="eco-sample" v-html="ringFixed ? samples.law_fixed : samples.law" />
         </div>
@@ -392,9 +392,9 @@ onBeforeUnmount(() => watcher?.disconnect())
             You can't use more energy than a cell holds, the function makes sure of it. Try to break it yourself, then
             let the compiler try.
           </p>
-          <div class="systems" role="group" aria-label="Which uses the law is about">
-            <button type="button" :aria-pressed="!energyFixed" @click="energyFixed = false">Any use</button>
-            <button type="button" :aria-pressed="energyFixed" @click="energyFixed = true">Only 0 and up</button>
+          <div class="eco-segments" role="group" aria-label="Which uses the law is about">
+            <button class="eco-segment" type="button" :aria-pressed="!energyFixed" @click="energyFixed = false">Any use</button>
+            <button class="eco-segment" type="button" :aria-pressed="energyFixed" @click="energyFixed = true">Only 0 and up</button>
           </div>
           <div class="eco-sample" v-html="energyFixed ? samples.energy_fixed : samples.energy" />
           <p>
@@ -459,7 +459,7 @@ onBeforeUnmount(() => watcher?.disconnect())
           there to your project. And yes, pack itself is written in Echo.
         </p>
         <InstallCommand command="epm add echopack/nexus" quiet />
-        <p><a class="button" href="https://pack.echoc.dev" target="_blank" rel="noreferrer">Browse pack</a></p>
+        <p><a class="eco-button primary" href="https://pack.echoc.dev" target="_blank" rel="noreferrer">Browse pack</a></p>
       </div>
       <div class="get">
         <ul class="packages">
@@ -476,9 +476,9 @@ onBeforeUnmount(() => watcher?.disconnect())
     <section class="pair install" aria-labelledby="install">
       <div class="write">
         <h2 id="install" class="big">Your first program is one command away.</h2>
-        <div class="systems" role="group" aria-label="Your system">
-          <button type="button" :aria-pressed="system === 'unix'" @click="choose('unix')">macOS and Linux</button>
-          <button type="button" :aria-pressed="system === 'windows'" @click="choose('windows')">Windows</button>
+        <div class="eco-segments" role="group" aria-label="Your system">
+          <button class="eco-segment" type="button" :aria-pressed="system === 'unix'" @click="choose('unix')">macOS and Linux</button>
+          <button class="eco-segment" type="button" :aria-pressed="system === 'windows'" @click="choose('windows')">Windows</button>
         </div>
         <InstallCommand :command="system === 'unix' ? UNIX : WINDOWS" />
         <p>
@@ -523,7 +523,7 @@ onBeforeUnmount(() => watcher?.disconnect())
   bottom: 0;
   left: 50%;
   width: 1px;
-  background: var(--land-line-strong);
+  background: var(--eco-line-strong);
   pointer-events: none;
 }
 
@@ -561,7 +561,7 @@ section > .opening + .pair > * {
 /* a line across the page above every section, crossing the centre line */
 section {
   padding-bottom: 7rem;
-  border-top: 1px solid var(--land-line-strong);
+  border-top: 1px solid var(--eco-line-strong);
 }
 
 h2 {
@@ -573,7 +573,7 @@ h2 {
   line-height: 1.14;
   letter-spacing: -0.03em;
   text-wrap: balance;
-  color: #f1f3f6;
+  color: var(--eco-ink);
 }
 
 h2.big {
@@ -589,7 +589,7 @@ h3 {
   line-height: 1.3;
   letter-spacing: -0.015em;
   text-wrap: balance;
-  color: #f1f3f6;
+  color: var(--eco-ink);
 }
 
 p {
@@ -597,7 +597,7 @@ p {
   max-width: 33em;
   font-size: 1.0625rem;
   line-height: 1.65;
-  color: var(--land-muted);
+  color: var(--eco-muted);
   text-wrap: pretty;
 }
 
@@ -611,11 +611,11 @@ h3 + p {
 
 strong {
   font-weight: 500;
-  color: var(--land-text);
+  color: var(--eco-text);
 }
 
 p code {
-  color: var(--land-text);
+  color: var(--eco-text);
 }
 
 .lead {
@@ -627,7 +627,7 @@ p code {
   margin-top: 2rem;
   font-size: 0.875rem;
   line-height: 1.65;
-  color: var(--land-quiet);
+  color: var(--eco-quiet);
 }
 
 .eco-sample {
@@ -740,7 +740,7 @@ p + .eco-output {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1px;
-  background: var(--land-ground);
+  background: var(--eco-ground);
 }
 
 .film video {
@@ -769,14 +769,13 @@ figure img {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--land-line-strong);
-  border-radius: 6px;
+  border: 1px solid var(--eco-line-strong);
 }
 
 figcaption {
   margin-top: 0.875rem;
   font-size: 0.875rem;
-  color: var(--land-quiet);
+  color: var(--eco-quiet);
 }
 
 /* -------------------------------------------------------------------- packages */
@@ -790,7 +789,7 @@ figcaption {
 
 .packages li + li,
 .platforms li + li {
-  border-top: 1px solid var(--land-line);
+  border-top: 1px solid var(--eco-line);
 }
 
 .packages a {
@@ -799,7 +798,7 @@ figcaption {
   gap: 0.125rem 1rem;
   padding: 0.9375rem 0;
   line-height: 1.5;
-  color: var(--land-muted);
+  color: var(--eco-muted);
   text-decoration: none;
 }
 
@@ -811,48 +810,26 @@ figcaption {
   font-family: var(--land-mono);
   font-size: 0.875rem;
   line-height: 1.5rem;
-  color: var(--land-text);
+  color: var(--eco-text);
   transition: color 0.2s;
 }
 
 .packages a:hover .name {
-  color: var(--land-link);
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  height: 2.75rem;
-  padding: 0 1.25rem;
-  border-radius: 6px;
-  background: var(--land-action);
-  color: #fff;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background-color 0.2s;
-}
-
-.button:hover {
-  background: var(--land-action-hover);
-  color: #fff;
+  color: var(--eco-accent-text);
 }
 
 /* --------------------------------------------------------------------- install */
 
-.systems {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.eco-segments {
   margin-top: 2.5rem;
 }
 
-.systems + .box,
-.systems + .eco-sample {
+.eco-segments + .box,
+.eco-segments + .eco-sample {
   margin-top: 1rem;
 }
 
-.laws .systems {
+.laws .eco-segments {
   margin-top: 1.5rem;
 }
 
@@ -861,7 +838,7 @@ figcaption {
   grid-template-columns: 7rem 1fr;
   padding: 0.75rem 0;
   font-size: 1.0625rem;
-  color: var(--land-muted);
+  color: var(--eco-muted);
 }
 
 .platforms li:first-child {
@@ -869,13 +846,13 @@ figcaption {
 }
 
 .platforms li span:first-child {
-  color: var(--land-text);
+  color: var(--eco-text);
 }
 
 /* ---------------------------------------------------------------------- footer */
 
 .foot {
-  border-top: 1px solid var(--land-line-strong);
+  border-top: 1px solid var(--eco-line-strong);
 }
 
 .foot > * {
@@ -887,7 +864,7 @@ figcaption {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.5rem;
-  color: var(--land-quiet);
+  color: var(--eco-quiet);
 }
 
 .foot nav {
@@ -901,7 +878,7 @@ figcaption {
 }
 
 .foot a:hover {
-  color: var(--land-text);
+  color: var(--eco-text);
 }
 
 /* ---------------------------------------------------------------------- narrow */
@@ -942,7 +919,7 @@ figcaption {
   section > .opening + .pair > .result {
     margin-top: 1.75rem;
     padding-block: 1.5rem;
-    background: var(--land-raised);
+    background: var(--eco-raised);
   }
 
   /* a scene brings its own dark */

@@ -40,7 +40,7 @@ function toggle() {
       <p class="lede">Statically typed, natively compiled, and easy on the eyes.</p>
       <div class="eco-sample" v-html="samples.server" />
       <div class="actions">
-        <InstallCommand :command="command" @copied="scene?.fire()" />
+        <InstallCommand large :command="command" @copied="scene?.fire()" />
         <a class="tour" href="/guide/tour">Read the tour <span aria-hidden="true">→</span></a>
       </div>
     </div>
@@ -93,7 +93,7 @@ function toggle() {
   margin: 0;
   font-size: 1rem;
   line-height: 1.5rem;
-  color: var(--land-quiet);
+  color: var(--eco-quiet);
 }
 
 h1 {
@@ -105,7 +105,7 @@ h1 {
   line-height: 1.06;
   letter-spacing: -0.022em;
   text-wrap: balance;
-  color: #f1f3f6;
+  color: var(--eco-ink);
 }
 
 .lede {
@@ -113,7 +113,7 @@ h1 {
   max-width: 34em;
   font-size: 1.0625rem;
   line-height: 1.6;
-  color: var(--land-muted);
+  color: var(--eco-muted);
 }
 
 .eco-sample {
@@ -128,13 +128,9 @@ h1 {
   margin-top: clamp(1.5rem, 4svh, 2.25rem);
 }
 
-.actions > .box {
-  max-width: min(100%, 27rem);
-}
-
 .tour {
   padding: 0.5rem 0;
-  color: var(--land-muted);
+  color: var(--eco-muted);
   white-space: nowrap;
 }
 
@@ -180,7 +176,7 @@ canvas.live {
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.012em;
-  color: #f1f3f6;
+  color: var(--eco-ink);
 }
 
 .binary span {
@@ -206,7 +202,7 @@ canvas.live {
   .get {
     height: clamp(30rem, 78vw, 40rem);
     padding: 1.75rem var(--land-edge) 0;
-    border-top: 1px solid var(--land-line);
+    border-top: 1px solid var(--eco-line);
     overflow: hidden;
   }
 

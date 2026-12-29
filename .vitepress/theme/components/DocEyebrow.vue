@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// The small brand-coloured section name above a page's title. It is not in the frontmatter anywhere: the
+// The small section name above a page's title. It is not in the frontmatter anywhere: the
 // sidebar already says which section a page belongs to, so this reads the answer back out of it rather
 // than asking every page to repeat itself.
 import { computed } from 'vue'
-import { useData, useRoute } from 'vitepress'
+import { useRoute } from 'vitepress'
+import { useSidebar } from 'vitepress/theme'
 
-const { theme } = useData()
+const { sidebarGroups } = useSidebar()
 const route = useRoute()
 
 const normalize = (path: string) => path.replace(/\.html$/, '').replace(/\/$/, '')
@@ -30,15 +31,9 @@ const sectionFor = (group: { text?: string, link?: string, items?: any[] }, here
 }
 
 const section = computed(() => {
-  const groups = theme.value.sidebar
-
-  if (!Array.isArray(groups)) {
-    return null
-  }
-
   const here = normalize(route.path)
 
-  for (const group of groups) {
+  for (const group of sidebarGroups.value) {
     const found = sectionFor(group, here)
     if (found) {
       return found
@@ -52,14 +47,3 @@ const section = computed(() => {
 <template>
   <p v-if="section" class="eco-eyebrow">{{ section }}</p>
 </template>
-
-<style scoped>
-.eco-eyebrow {
-  font-family: var(--eco-font-display);
-  font-feature-settings: 'ss01';
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.5rem;
-  color: var(--eco-brand-500);
-}
-</style>

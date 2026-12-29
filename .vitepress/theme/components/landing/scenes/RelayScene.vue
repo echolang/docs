@@ -317,15 +317,15 @@ onBeforeUnmount(() => {
     <template v-if="live">
       <label class="scene-field">
         Beams in
-        <input :value="start" type="number" inputmode="numeric" min="1" max="9" @change="count" @input="count" />
+        <input class="eco-field" :value="start" type="number" inputmode="numeric" min="1" max="9" @change="count" @input="count" />
       </label>
       <div class="scene-buttons" role="group" aria-label="Add a stone">
-        <button v-for="(kind, i) in KINDS" :key="kind.name" type="button" :disabled="path.length >= MOST" @click="add(i)">Add {{ kind.name }}</button>
+        <button v-for="(kind, i) in KINDS" :key="kind.name" class="eco-button" type="button" :disabled="path.length >= MOST" @click="add(i)">Add {{ kind.name }}</button>
       </div>
       <div class="scene-buttons" role="group" aria-label="The chosen stone">
-        <button type="button" :disabled="place < 1" @click="shift(-1)">Move up</button>
-        <button type="button" :disabled="place < 0 || place === path.length - 1" @click="shift(1)">Move down</button>
-        <button type="button" :disabled="place < 0" @click="remove">Take out</button>
+        <button class="eco-button" type="button" :disabled="place < 1" @click="shift(-1)">Move up</button>
+        <button class="eco-button" type="button" :disabled="place < 0 || place === path.length - 1" @click="shift(1)">Move down</button>
+        <button class="eco-button" type="button" :disabled="place < 0" @click="remove">Take out</button>
       </div>
     </template>
     <div class="printed" aria-live="polite"><CommandOutput :text="`$ echoc run relay.eco\n${answer}`" /></div>
@@ -372,12 +372,12 @@ canvas[style*='none'] + .handles button {
   width: auto !important;
   height: auto !important;
   padding: 0.375rem 0.75rem;
-  color: var(--land-muted);
+  color: var(--eco-muted);
 }
 
 canvas[style*='none'] + .handles button[aria-pressed='true'] {
-  color: var(--land-text);
-  box-shadow: inset 2px 0 0 var(--land-sand);
+  color: var(--eco-text);
+  box-shadow: inset 2px 0 0 var(--eco-sand);
 }
 
 canvas[style*='none'] + .handles .word {

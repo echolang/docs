@@ -1,0 +1,256 @@
+/* The front page: `layout: page` in index.md, one component in components/landing/, and this. Dark in both
+   colour modes, see tokens.css. */
+.Layout.eco-landing {
+  --land-display: var(--eco-font);
+  --land-mono: var(--eco-mono);
+
+  /* the page's side margin, in step with the nav bar, and the space right of the centre line */
+  --land-edge: max(2rem, calc((100vw - 86rem) / 2));
+  --land-gutter: 3rem;
+
+  background-color: var(--eco-ground);
+  color: var(--eco-text);
+}
+
+/* the first screen has faces of its own */
+.landing > .hero {
+  --land-display: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --land-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+@media (max-width: 640px) {
+  .Layout.eco-landing {
+    --land-edge: 1.25rem;
+  }
+}
+
+/* the phone's second bar holds an outline, and this page has none */
+.eco-landing .VPLocalNav {
+  display: none;
+}
+
+.landing a:where(:not(.eco-button)) {
+  color: var(--eco-text);
+  text-decoration: underline;
+  text-decoration-color: var(--eco-rail);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition: color 0.2s, text-decoration-color 0.2s;
+}
+
+.landing a:where(:not(.eco-button)):hover {
+  color: var(--eco-accent-text);
+  text-decoration-color: currentColor;
+}
+
+.landing code {
+  padding: 0;
+  background: none;
+  font-family: var(--land-mono);
+  font-size: 0.9em;
+  font-variant-ligatures: none;
+  color: inherit;
+}
+
+.landing code::before,
+.landing code::after {
+  content: none;
+}
+
+/* a scene: a canvas, what you control, and what the code answered */
+.landing .scene canvas {
+  display: block;
+  height: auto;
+}
+
+/* a picture fills its half of the page, from the centre line to the side of the window. All of it fits on the screen. */
+.landing .scene :is(canvas, .view) {
+  width: max(100%, min(100% + var(--land-gutter) + var(--land-edge), (100svh - var(--vp-nav-height)) * var(--shape, 1.2)));
+  margin-left: calc(var(--land-gutter) * -1);
+}
+
+.landing .scene .view canvas {
+  width: 100%;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .landing .scene :is(canvas, .view) {
+    width: calc(100% + 2 * var(--land-edge));
+    margin-left: calc(var(--land-edge) * -1);
+  }
+}
+
+.landing .scene .eco-output {
+  margin-top: 1.5rem;
+}
+
+.landing .scene-slide {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 1rem;
+}
+
+.landing .scene-slide > span,
+.landing .scene-field {
+  font: var(--eco-caption);
+  letter-spacing: var(--eco-caption-tracking);
+  text-transform: uppercase;
+  color: var(--eco-muted);
+}
+
+.landing .scene-slide > span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.landing .scene-slide output {
+  color: var(--eco-text);
+}
+
+.landing .scene-slide input {
+  width: 100%;
+  height: 1.75rem;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .landing .scene-slide input {
+    height: 2.75rem;
+  }
+}
+
+/* a rail with a mark every so often */
+.landing .scene-slide input::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  background:
+    linear-gradient(var(--eco-rail), var(--eco-rail)) center / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--eco-rail) 0 1px, transparent 1px calc((100% - 1px) / var(--marks, 10)));
+}
+
+.landing .scene-slide input::-moz-range-track {
+  height: 0.5rem;
+  background:
+    linear-gradient(var(--eco-rail), var(--eco-rail)) center / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--eco-rail) 0 1px, transparent 1px calc((100% - 1px) / var(--marks, 10)));
+}
+
+.landing .scene-slide input::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.625rem;
+  height: 1.125rem;
+  margin-top: -0.3125rem;
+  background: var(--eco-sand);
+  clip-path: polygon(0.1875rem 0, 100% 0, 100% calc(100% - 0.1875rem), calc(100% - 0.1875rem) 100%, 0 100%, 0 0.1875rem);
+  transition: background-color 0.2s;
+}
+
+.landing .scene-slide input::-moz-range-thumb {
+  width: 0.625rem;
+  height: 1.125rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--eco-sand);
+  clip-path: polygon(0.1875rem 0, 100% 0, 100% calc(100% - 0.1875rem), calc(100% - 0.1875rem) 100%, 0 100%, 0 0.1875rem);
+}
+
+.landing .scene-slide input:hover::-webkit-slider-thumb {
+  background: var(--eco-sand-high);
+}
+
+.landing .scene-slide input:hover::-moz-range-thumb {
+  background: var(--eco-sand-high);
+}
+
+.landing .scene-slide input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.landing .scene-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 2rem;
+}
+
+.landing .scene-field {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 1.25rem;
+}
+
+.landing .scene-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.landing .scene .says {
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--eco-muted);
+}
+
+.landing .scene .says strong {
+  font-weight: 500;
+  color: var(--eco-text);
+}
+
+.landing .scene .says .bad {
+  color: var(--eco-bad);
+}
+
+.landing .scene-note {
+  margin: 1.25rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--eco-quiet);
+}
+
+/* what you write, and what comes back */
+.landing .eco-sample pre,
+.landing .eco-output {
+  margin: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #3a434f transparent;
+  background: none !important;
+  font-family: var(--land-mono);
+  font-size: 0.875rem;
+  font-variant-ligatures: none;
+  line-height: 1.75;
+  white-space: pre;
+}
+
+.landing .eco-sample code {
+  font-size: inherit;
+}
+
+.landing .eco-output {
+  color: var(--eco-muted);
+  white-space: pre-wrap;
+}
+
+.landing .eco-output .typed {
+  color: var(--eco-quiet);
+}
+
+.landing .eco-output .bad {
+  color: var(--eco-bad);
+}
+
+.landing .eco-output .good {
+  color: var(--eco-good);
+}
+
+@media (max-width: 640px) {
+  .landing .eco-sample pre,
+  .landing .eco-output {
+    font-size: 0.78125rem;
+  }
+}

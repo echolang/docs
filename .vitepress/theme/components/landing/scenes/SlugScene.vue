@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
     <template v-if="live">
       <label class="scene-field">
         Name your log entry
-        <input v-model="title" type="text" :maxlength="MOST" autocomplete="off" spellcheck="false" @input="run" />
+        <input class="eco-field" v-model="title" type="text" :maxlength="MOST" autocomplete="off" spellcheck="false" @input="run" />
       </label>
       <p class="scene-note" aria-live="polite">
         <template v-if="leftover">That <code>{{ leftover }}</code> shouldn't be in a URL. Sounds like the next test.</template>

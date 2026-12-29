@@ -5,7 +5,8 @@ import echoGrammar from './echo.tmLanguage.json'
 
 // The sidebar is the structure of the docs. It is deliberately one flat definition rather than a per
 // directory one, because the reading order across sections is the point: a newcomer can start at the top
-// and walk down without meeting a concept before its prerequisite.
+// and walk down without meeting a concept before its prerequisite. Which groups are open is the nav's to say,
+// see `sidebarFor`.
 const sidebar = [
   {
     text: 'Getting Started',
@@ -133,6 +134,26 @@ const sidebar = [
   },
 ]
 
+const nav = [
+  { text: 'Guide', link: '/guide/what-is-echo', activeMatch: '/guide/' },
+  { text: 'Language', link: '/language/variables', activeMatch: '/(language|memory|collections)/' },
+  { text: 'Projects', link: '/projects/modules', activeMatch: '/projects/' },
+  { text: 'Standard Library', link: '/stdlib/', activeMatch: '/stdlib/' },
+  { text: 'Reference', link: '/reference/keywords', activeMatch: '/reference/' },
+  { text: 'Packages', link: 'https://pack.echoc.dev' },
+]
+
+// Every directory gets the whole sidebar, with the groups of its nav item open and the others collapsed. The
+// list is the same everywhere, so previous / next still walk across the groups.
+const sidebarFor = Object.fromEntries(
+  sidebar.map(({ items: [first] }) => {
+    const directory = first.link!.replace(/[^/]*$/, '')
+    const { activeMatch } = nav.find(item => item.activeMatch && new RegExp(item.activeMatch).test(directory))!
+    const open = new RegExp(activeMatch!)
+    return [directory, sidebar.map(group => ({ ...group, collapsed: !open.test(group.items[0].link!) }))]
+  }),
+)
+
 export default defineConfig({
   title: 'Echo',
   description: 'A statically typed, natively compiled programming language.',
@@ -144,7 +165,10 @@ export default defineConfig({
 
   cleanUrls: true,
   lastUpdated: true,
-  
+
+  // what a new visitor sees. The switch in the navbar is remembered
+  appearance: 'dark',
+
   srcExclude: ['README.md', 'PRODUCT.md', 'DESIGN.md', 'AGENTS.md'],
   sitemap: {
     hostname: 'https://echoc.dev/',
@@ -158,7 +182,7 @@ export default defineConfig({
 
   // Per-page Open Graph / Twitter tags. og-image.png is a picture of the front page, 1200 x 630.
   // Homepage OG title is the short brand line, not the document title with the template suffix.
-  transformHead({ pageData }) {
+  transformHead({ pageData, assets }) {
     const isHome = pageData.relativePath === 'index.md'
     const title = isHome
       ? (pageData.title || 'Echo Programming Language')
@@ -185,6 +209,12 @@ export default defineConfig({
       ['meta', { name: 'twitter:title', content: title }],
       ['meta', { name: 'twitter:description', content: description }],
     ]
+
+    // the face every page starts with
+    const face = assets.find(file => /geist-400-latin[^/]*\.woff2$/.test(file))
+    if (face) {
+      tags.push(['link', { rel: 'preload', href: face, as: 'font', type: 'font/woff2', crossorigin: '' }])
+    }
     return tags
   },
 
@@ -196,23 +226,16 @@ export default defineConfig({
     // are separate repositories and the docs have no build step that could fetch one.
     languages: [echoGrammar as any],
 
-    // One theme, not a light/dark pair — code blocks stay dark on a white page. See theme/shiki-echo.ts.
+    // One theme, not a light/dark pair: code blocks stay dark on a light page. See theme/shiki-echo.ts.
     theme: echoTheme,
   },
 
   themeConfig: {
     logo: '/echo-logo.svg',
 
-    nav: [
-      { text: 'Guide', link: '/guide/what-is-echo', activeMatch: '/guide/' },
-      { text: 'Language', link: '/language/variables', activeMatch: '/(language|memory|collections)/' },
-      { text: 'Projects', link: '/projects/modules', activeMatch: '/projects/' },
-      { text: 'Standard Library', link: '/stdlib/', activeMatch: '/stdlib/' },
-      { text: 'Reference', link: '/reference/keywords', activeMatch: '/reference/' },
-      { text: 'Packages', link: 'https://pack.echoc.dev' },
-    ],
+    nav,
 
-    sidebar,
+    sidebar: sidebarFor,
 
     search: {
       provider: 'local',

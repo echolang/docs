@@ -261,7 +261,7 @@ onBeforeUnmount(() => {
     />
     <div class="bar">
       <div class="scene-buttons">
-        <button type="button" @click="play">{{ playing ? 'Pause' : at === STEPS.length - 1 ? 'Play again' : 'Play' }}</button>
+        <button class="eco-button" type="button" @click="play">{{ playing ? 'Pause' : at === STEPS.length - 1 ? 'Play again' : 'Play' }}</button>
       </div>
       <label class="scene-slide">
         <span class="visually-hidden">Step through the program</span>
@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
 }
 
 button {
-  min-width: 6.75rem;
+  min-width: 6.25rem;
 }
 
 .says {

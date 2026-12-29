@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
       :aria-label="has.every(Boolean) ? 'All three signals run through the stone to the far end.' : `Nowhere to go for: ${ARMS.filter((_, i) => !has[i]).map(arm => arm.name).join(', ')}.`"
     />
     <div class="scene-buttons arms" role="group" aria-label="Arms of the match">
-      <button v-for="(arm, i) in ARMS" :key="arm.name" type="button" :aria-pressed="has[i]" @click="toggle(i)">
+      <button v-for="(arm, i) in ARMS" :key="arm.name" class="eco-button" type="button" :aria-pressed="has[i]" @click="toggle(i)">
         {{ has[i] ? 'Remove' : 'Add' }} <code>.{{ arm.name }}</code>
       </button>
     </div>

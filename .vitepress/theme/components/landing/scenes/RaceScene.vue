@@ -216,11 +216,11 @@ onBeforeUnmount(() => hall?.destroy())
     <div class="controls">
       <label class="scene-field">
         Program
-        <select v-model.number="pick" @change="start">
+        <select class="eco-field" v-model.number="pick" @change="start">
           <option v-for="(r, i) in rows" :key="r.name" :value="i">{{ r.name }}</option>
         </select>
       </label>
-      <div class="scene-buttons"><button type="button" @click="toggle">{{ playing ? 'Pause' : 'Play' }}</button></div>
+      <div class="scene-buttons"><button class="eco-button" type="button" @click="toggle">{{ playing ? 'Pause' : 'Play' }}</button></div>
     </div>
     <p class="scene-note">Replayed from the measured times, {{ slower }} times slower than real life.</p>
   </div>
@@ -235,30 +235,32 @@ onBeforeUnmount(() => hall?.destroy())
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 0 0.75rem;
+  gap: 0 0.5rem;
 }
 
 .scene-field {
   position: relative;
   flex: 1 1 14rem;
+  max-width: 24rem;
 }
 
 .scene-field::after {
   content: '';
   position: absolute;
-  right: 1.125rem;
-  bottom: 1.25rem;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border: solid var(--land-sand);
+  right: 0.875rem;
+  bottom: 0.9375rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  border: solid var(--eco-muted);
   border-width: 0 1px 1px 0;
   transform: rotate(45deg);
   pointer-events: none;
 }
 
-.scene-field select {
-  padding-right: 2.5rem;
-  text-overflow: ellipsis;
+@media (pointer: coarse) {
+  .scene-field::after {
+    bottom: 1.3125rem;
+  }
 }
 
 /* nothing moves then */

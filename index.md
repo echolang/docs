@@ -1,7 +1,7 @@
 ---
 # The front page is a landing page, not a document. `layout: page` keeps the site's nav bar and drops
-# VitePress's hero/features scaffolding, and `pageClass` is what the landing section of
-# theme/style.css hangs its full-bleed and dark-in-both-modes rules on. The page itself is one component
+# VitePress's hero/features scaffolding, and `pageClass` is what theme/styles/landing.css
+# hangs its full-bleed and dark-in-both-modes rules on. The page itself is one component
 # (theme/components/landing/), registered globally in theme/index.ts.
 layout: page
 pageClass: eco-landing

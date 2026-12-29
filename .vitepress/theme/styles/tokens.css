@@ -1,0 +1,122 @@
+/* One palette. The default theme's own variables are mapped onto it at the end, so its components follow. */
+html:root {
+  color-scheme: light;
+
+  --eco-ground: #f4f3f0;
+  --eco-raised: #fcfbf9;
+  --eco-line: #dedbd5;
+  --eco-line-strong: #c8c4bc;
+  --eco-rail: #a39e95;
+
+  --eco-ink: #17130e;
+  --eco-text: #2b2822;
+  --eco-prose: #3d3932;
+  --eco-muted: #57534c;
+  --eco-quiet: #69655e;
+
+  /* the accent as a mark, and as text */
+  --eco-accent: #0074d4;
+  --eco-accent-text: #0067bd;
+
+  /* under white text. The brand blue itself is too light for a small label */
+  --eco-action: #0074d4;
+  --eco-action-hover: #0067bd;
+
+  /* every faint fill and edge is this at an alpha */
+  --eco-tint: 23 19 14;
+  --eco-shadow: 0 1.5rem 4rem rgb(23 19 14 / 0.18);
+
+  --eco-sand: #a98a5f;
+  --eco-sand-high: #8f7148;
+  --eco-bad: #b3261e;
+  --eco-good: #2f6b4c;
+}
+
+/* the front page is dark in both modes, and so are code blocks */
+html.dark,
+html:root:has(.eco-landing),
+html .vp-doc div[class*='language-'] {
+  color-scheme: dark;
+
+  --eco-ground: #090a0e;
+  --eco-raised: #12151b;
+  --eco-line: #1f242c;
+  --eco-line-strong: #2b323b;
+  --eco-rail: #56606d;
+
+  --eco-ink: #f1f3f6;
+  --eco-text: #e3e8ee;
+  --eco-prose: #b6bec9;
+  --eco-muted: #a4adb9;
+  --eco-quiet: #8b95a3;
+
+  --eco-accent: #008efc;
+  --eco-accent-text: #6fc0ff;
+
+  --eco-tint: 255 255 255;
+  --eco-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.6);
+
+  --eco-sand: #d8c3a5;
+  --eco-sand-high: #ecdcc4;
+  --eco-bad: #ff9c94;
+  --eco-good: #a9cbb9;
+}
+
+html:root {
+  --eco-font: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --eco-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* small uppercase labels */
+  --eco-caption: 400 0.71875rem / 1.25rem var(--eco-mono);
+  --eco-caption-tracking: 0.05em;
+
+  --vp-font-family-base: var(--eco-font);
+  --vp-font-family-mono: var(--eco-mono);
+
+  --vp-nav-height: 56px;
+
+  --vp-c-brand-1: var(--eco-accent-text);
+  --vp-c-brand-2: var(--eco-accent-text);
+  --vp-c-brand-3: var(--eco-accent);
+  --vp-c-brand-soft: color-mix(in srgb, var(--eco-accent) 16%, transparent);
+
+  --vp-c-bg: var(--eco-ground);
+  --vp-c-bg-alt: var(--eco-ground);
+  --vp-c-bg-soft: rgb(var(--eco-tint) / 0.04);
+  --vp-c-bg-elv: var(--eco-raised);
+
+  --vp-c-text-1: var(--eco-text);
+  --vp-c-text-2: var(--eco-muted);
+  --vp-c-text-3: var(--eco-quiet);
+
+  --vp-c-divider: var(--eco-line);
+  --vp-c-gutter: var(--eco-line);
+  --vp-c-border: var(--eco-line-strong);
+
+  --vp-nav-bg-color: var(--eco-ground);
+  --vp-nav-screen-bg-color: var(--eco-ground);
+  --vp-local-nav-bg-color: var(--eco-ground);
+  --vp-sidebar-bg-color: var(--eco-ground);
+  --vp-backdrop-bg-color: rgb(0 0 0 / 0.55);
+
+  --vp-local-search-bg: var(--eco-raised);
+  --vp-local-search-result-bg: transparent;
+  --vp-local-search-result-border: transparent;
+  --vp-local-search-result-selected-bg: transparent;
+  --vp-local-search-result-selected-border: transparent;
+  --vp-local-search-highlight-bg: color-mix(in srgb, var(--eco-accent) 24%, transparent);
+  --vp-local-search-highlight-text: var(--eco-ink);
+
+  --vp-code-color: var(--eco-ink);
+  --vp-code-bg: rgb(var(--eco-tint) / 0.06);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--eco-accent) 45%, var(--eco-ground));
+  color: var(--eco-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--eco-accent-text);
+  outline-offset: 3px;
+}

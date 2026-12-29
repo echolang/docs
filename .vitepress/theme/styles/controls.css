@@ -1,0 +1,347 @@
+/* Everything you can operate, on the front page and in the docs. Sizes and looks are those of echOS
+   (ecoUI's look.eco): brackets on what you press, cut corners on what you fill in and on panels.
+
+   .eco-button            the quiet default
+   .eco-button.primary    the one that matters most in its place: the same shape, in the accent
+   .eco-button.filled     solid. The loudest thing there is, so at most one a page
+   .eco-button.small      beside or inside something else
+   .eco-button.square     holds a glyph
+   .eco-segment           one of a few choices, aria-pressed says which
+   .eco-field             an input or a select
+
+   A few parts of the default theme wear the same looks, and are listed beside them. */
+
+@property --eco-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* -------------------------------------------------------------- brackets */
+
+.eco-button,
+.VPNavBarMenuLink.active::before,
+.VPDocFooter .prev-next .pager-link {
+  --mark: var(--eco-ink);
+  --fill: rgb(var(--eco-tint) / 0.025);
+  --edge: rgb(var(--eco-tint) / 0.09);
+  --h: linear-gradient(var(--mark), var(--mark));
+
+  border: 0;
+  border-radius: 0;
+  background:
+    var(--h) 0 0 / 7px 1px,
+    var(--h) 0 0 / 1px 7px,
+    var(--h) 100% 0 / 7px 1px,
+    var(--h) 100% 0 / 1px 7px,
+    var(--h) 0 100% / 7px 1px,
+    var(--h) 0 100% / 1px 7px,
+    var(--h) 100% 100% / 7px 1px,
+    var(--h) 100% 100% / 1px 7px,
+    var(--fill);
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/* ----------------------------------------------------------- cut corners */
+
+/* top left and bottom right. The clip takes the edge with it, so both diagonals are drawn again. */
+.eco-field,
+.eco-segment,
+.eco-panel,
+.VPNavBar .DocSearch-Button,
+body .VPLocalNavOutlineDropdown .items,
+.VPFlyout .menu .VPMenu,
+body .VPLocalSearchBox .shell .search-bar,
+body .VPLocalSearchBox .shell,
+.vp-doc .custom-block,
+.vp-doc div[class*='language-'] {
+  --cut: 6px;
+  --fill: rgb(var(--eco-tint) / 0.025);
+  --edge: rgb(var(--eco-tint) / 0.12);
+  --slash: var(--edge);
+  --reach: calc(var(--cut) * 0.7071 + 1px);
+
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(135deg, var(--slash) var(--reach), transparent 0) 0 0 / 1rem 1rem no-repeat,
+    linear-gradient(315deg, var(--slash) var(--reach), transparent 0) 100% 100% / 1rem 1rem no-repeat,
+    var(--fill);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+
+/* --------------------------------------------------------------- buttons */
+
+.eco-button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.125rem;
+  padding: 0 0.875rem;
+  font-family: var(--eco-font);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--eco-ink);
+  cursor: pointer;
+}
+
+.eco-button.small {
+  height: 1.75rem;
+  padding: 0 0.6875rem;
+}
+
+.eco-button.square {
+  width: 2.125rem;
+  padding: 0;
+}
+
+.eco-button.primary {
+  --mark: var(--eco-accent);
+  --fill: color-mix(in srgb, var(--eco-accent) 10%, transparent);
+  --edge: color-mix(in srgb, var(--eco-accent) 32%, transparent);
+
+  color: var(--eco-accent-text);
+}
+
+.eco-button.filled {
+  --shine: #fff;
+
+  padding: 0 1.125rem;
+  background: var(--eco-action);
+  box-shadow: none;
+  font-weight: 500;
+  color: #fff;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+/* on top of a picture */
+.eco-button.over {
+  --fill: rgb(9 10 14 / 0.72);
+  --edge: rgb(255 255 255 / 0.2);
+}
+
+.eco-button:hover:not(:disabled) {
+  --mark: var(--eco-accent);
+  --fill: rgb(var(--eco-tint) / 0.08);
+}
+
+.eco-button:active:not(:disabled) {
+  --fill: rgb(var(--eco-tint) / 0.12);
+}
+
+.eco-button.primary:hover:not(:disabled) {
+  --mark: var(--eco-accent-text);
+  --fill: color-mix(in srgb, var(--eco-accent) 18%, transparent);
+}
+
+.eco-button.primary:active:not(:disabled) {
+  --fill: color-mix(in srgb, var(--eco-accent) 26%, transparent);
+}
+
+.eco-button.filled:hover:not(:disabled) {
+  background: var(--eco-action-hover);
+}
+
+.eco-button.over:hover:not(:disabled) {
+  --fill: rgb(9 10 14 / 0.88);
+}
+
+.eco-button:disabled {
+  --mark: var(--eco-line-strong);
+
+  color: var(--eco-quiet);
+  cursor: default;
+}
+
+/* -------------------------------------------------------------- segments */
+
+.eco-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.eco-segment {
+  --fill: transparent;
+
+  position: relative;
+  height: 1.75rem;
+  padding: 0 0.875rem;
+  font-size: 0.8125rem;
+  color: var(--eco-muted);
+  cursor: pointer;
+}
+
+.eco-segment:hover {
+  --fill: rgb(var(--eco-tint) / 0.05);
+
+  color: var(--eco-ink);
+}
+
+.eco-segment[aria-pressed='true'] {
+  --fill: rgb(var(--eco-tint) / 0.09);
+  --edge: rgb(var(--eco-tint) / 0.24);
+
+  color: var(--eco-ink);
+}
+
+/* ---------------------------------------------------------------- fields */
+
+.eco-field {
+  width: 100%;
+  max-width: 20rem;
+  height: 2.125rem;
+  padding: 0 0.75rem;
+  appearance: none;
+  font-family: var(--eco-font);
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--eco-ink);
+  caret-color: var(--eco-accent);
+}
+
+.eco-field[type='number'] {
+  width: 8rem;
+  font-family: var(--eco-mono);
+  appearance: textfield;
+}
+
+.eco-field[type='number']::-webkit-inner-spin-button {
+  display: none;
+}
+
+.eco-field::placeholder {
+  color: var(--eco-quiet);
+}
+
+.eco-field:hover {
+  --edge: rgb(var(--eco-tint) / 0.24);
+}
+
+.eco-field:focus {
+  --edge: var(--eco-accent);
+
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    inset 0 0 0.75rem color-mix(in srgb, var(--eco-accent) 22%, transparent);
+}
+
+select.eco-field {
+  max-width: 24rem;
+  padding-right: 2rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+select.eco-field option {
+  background: var(--eco-raised);
+  color: var(--eco-text);
+}
+
+/* ----------------------------------------------------------------- shine */
+
+/* the rim lights up toward the pointer (shine.ts says where it is), and two comets run half way round it */
+.eco-button::before,
+.eco-segment::before,
+.pager-link::before,
+.eco-button::after,
+.pager-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.eco-button::before,
+.eco-segment::before,
+.pager-link::before {
+  background: radial-gradient(
+    circle 5rem at var(--px, 50%) var(--py, 50%),
+    color-mix(in srgb, var(--shine, var(--eco-accent)) 85%, transparent),
+    color-mix(in srgb, var(--shine, var(--eco-accent)) 22%, transparent)
+  );
+  transition: opacity 0.16s;
+}
+
+.eco-button:hover:not(:disabled)::before,
+.eco-segment:hover::before,
+.pager-link:hover::before {
+  opacity: 1;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .eco-button::after,
+  .pager-link::after {
+    --comet: color-mix(in srgb, var(--shine, var(--eco-accent-text)) 80%, #fff);
+
+    padding: 2px;
+    background: conic-gradient(from var(--eco-turn), transparent 36%, var(--comet) 50%, transparent 50% 86%, var(--comet));
+  }
+
+  .eco-button:hover:not(:disabled)::after,
+  .pager-link:hover::after {
+    animation: eco-comets 0.55s cubic-bezier(0.22, 0.7, 0.3, 1);
+  }
+}
+
+@keyframes eco-comets {
+  0% {
+    --eco-turn: -60deg;
+
+    opacity: 0;
+  }
+
+  15%,
+  65% {
+    opacity: 1;
+  }
+
+  100% {
+    --eco-turn: 120deg;
+
+    opacity: 0;
+  }
+}
+
+/* a cut corner would clip an outline around the shape */
+.eco-segment:focus-visible,
+.eco-button.filled:focus-visible,
+.VPNavBar .DocSearch-Button:focus-visible {
+  outline: 2px solid var(--shine, var(--eco-accent-text));
+  outline-offset: -4px;
+}
+
+/* ----------------------------------------------------------------- touch */
+
+@media (pointer: coarse) {
+  .eco-button,
+  .eco-button.small,
+  .eco-segment {
+    height: 2.75rem;
+  }
+
+  .eco-button.square {
+    width: 2.75rem;
+  }
+
+  /* below 16px a phone zooms into the field */
+  .eco-field {
+    height: 2.75rem;
+    font-size: 1rem;
+  }
+}

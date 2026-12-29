@@ -250,14 +250,14 @@ onBeforeUnmount(() => {
       />
       <p class="scene-note far">Further up, more is stored. Further right, more is used.</p>
       <form @submit.prevent="test()">
-        <div class="scene-two">
-          <label class="scene-field">Stored <input v-model="stored" type="number" inputmode="numeric" min="0" :max="HIGH" /></label>
-          <label class="scene-field">Used <input v-model="used" type="number" inputmode="text" :min="LOW" :max="HIGH" /></label>
+        <div class="numbers">
+          <label class="scene-field">Stored <input class="eco-field" v-model="stored" type="number" inputmode="numeric" min="0" :max="HIGH" /></label>
+          <label class="scene-field">Used <input class="eco-field" v-model="used" type="number" inputmode="text" :min="LOW" :max="HIGH" /></label>
         </div>
         <div class="scene-buttons">
-          <button type="submit">Test this one</button>
-          <button type="button" class="main" @click="prove">Prove all of them</button>
-          <button v-if="proven || tests.length > 1" type="button" @click="reset()">Start over</button>
+          <button class="eco-button" type="submit">Test this one</button>
+          <button class="eco-button primary" type="button" @click="prove">Prove all of them</button>
+          <button v-if="proven || tests.length > 1" class="eco-button" type="button" @click="reset()">Start over</button>
         </div>
       </form>
       <p class="says" aria-live="polite">
@@ -284,16 +284,13 @@ canvas[style*='none'] + .far {
   display: none;
 }
 
-input {
-  appearance: textfield;
-}
-
-input::-webkit-inner-spin-button {
-  display: none;
+.numbers {
+  display: flex;
+  gap: 0.75rem;
 }
 
 .count {
   margin-top: 0.25rem;
-  color: var(--land-quiet);
+  color: var(--eco-quiet);
 }
 </style>

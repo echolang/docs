@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// A command with a copy button. The whole command is selectable, so a denied clipboard loses nothing.
+// A command with a copy button: `large` on the first screen, `quiet` beside a louder button. The whole command is selectable, so a denied clipboard loses nothing.
 import { onBeforeUnmount, ref } from 'vue'
 
-const props = defineProps<{ command: string; quiet?: boolean }>()
+const props = defineProps<{ command: string; large?: boolean; quiet?: boolean }>()
 const emit = defineEmits<{ copied: [] }>()
 
 const copied = ref(false)
@@ -24,9 +24,9 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="box" :class="{ quiet }">
+  <div class="box eco-panel" :class="{ large }">
     <code tabindex="0">{{ command }}</code>
-    <button type="button" :aria-label="`Copy command: ${command}`" @click="copy">
+    <button class="eco-button" :class="large ? 'filled' : quiet ? 'small' : 'small primary'" type="button" :aria-label="`Copy command: ${command}`" @click="copy">
       <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path v-if="copied" d="M3 8.5 6.5 12 13 4.5" />
         <path v-else d="M5.5 3H4v11h8V3h-1.5M6 1.8h4v2.4H6z" />
@@ -39,16 +39,23 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <style scoped>
 .box {
-  position: relative;
+  --fill: var(--eco-raised);
+  --edge: var(--eco-line-strong);
+  --slash: var(--eco-quiet);
+
   display: flex;
   align-items: center;
   width: fit-content;
-  max-width: 100%;
-  padding: 0.4375rem 0.4375rem 0.4375rem 1rem;
+  max-width: min(100%, 27rem);
+  padding: 0.375rem 0.375rem 0.375rem 0.875rem;
+  gap: 0.75rem;
+}
+
+.box.large {
+  --cut: 8px;
+
+  padding: 0.5rem 0.5rem 0.5rem 1.0625rem;
   gap: 0.875rem;
-  border: 1px solid var(--land-line-strong);
-  border-radius: 8px;
-  background: var(--land-raised);
 }
 
 code {
@@ -59,36 +66,13 @@ code {
   white-space: nowrap;
   scrollbar-width: none;
   font-size: 0.8125rem;
-  color: var(--land-text);
+  color: var(--eco-text);
 }
 
-button {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.large .eco-button {
   height: 2.25rem;
   padding: 0 0.875rem;
-  border-radius: 5px;
-  background: var(--land-action);
-  color: #fff;
   font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-button:hover {
-  background: var(--land-action-hover);
-}
-
-/* beside a louder button */
-.quiet button {
-  background: #262c35;
-}
-
-.quiet button:hover {
-  background: #333b46;
 }
 
 /* both words share one cell, so the button keeps its width */
@@ -106,7 +90,7 @@ button:hover {
 }
 
 @media (pointer: coarse) {
-  button {
+  .large .eco-button {
     height: 2.75rem;
   }
 }

@@ -189,17 +189,17 @@ dl div {
 }
 
 dt {
-  color: var(--land-quiet);
+  color: var(--eco-quiet);
 }
 
 dd {
   margin: 0;
   text-align: right;
-  color: var(--land-text);
+  color: var(--eco-text);
 }
 
 dd.bad {
-  color: var(--land-bad);
+  color: var(--eco-bad);
 }
 
 /* no picture to stand in */
