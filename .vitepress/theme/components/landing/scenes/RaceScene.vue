@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { languages, rows } from '../bench'
 import { ease, mountHall, type Hall, type Kit, type Point } from './hall'
 import letters from './letters.json'
-import { COLD, landscape, PALE, reader, SCRIPT, seen, shares, turning } from './relic'
+import { carving, COLD, CUT, landscape, type Letters, PALE, reader, SCRIPT, seen, shares, turning } from './relic'
 
 /** Seconds the slowest of the three takes on the page, how long all of them stay lit, and how long they go dark. */
 const [SHOWN, HOLD, DARK] = [4.5, 2.2, 0.7]
@@ -34,48 +34,11 @@ let hall: Hall | undefined
 let clock = 0
 let over = 0
 
-/** Names and times, put together from letters that were cut into stone, seen from where each rock is: see bake/letters.py. Red says how much darker the
- *  stone is there, green what the light in a letter throws on its walls, and blue is that light. */
-function carving({ THREE, keep }: Kit, stock: HTMLImageElement) {
-  const k = 140
-  const c = Object.assign(document.createElement('canvas'), { width: 3 * FIELD * k, height: TALL * k })
-  const g = c.getContext('2d')!
-  const map = keep(new THREE.CanvasTexture(c))
-  map.colorSpace = THREE.NoColorSpace
-  map.anisotropy = 8
-  const spots = letters.spots as unknown as Record<string, [number, number, number, number]>
-  const from = stock.width / letters.wide
-  const line = (parts: string[], i: number, middle: number, high: number) => {
-    const wide = (t: string) => (spots[t]?.[1] ?? 0.3) * SIZE
-    let x = (i + 0.5) * FIELD - parts.reduce((sum, t) => sum + wide(t), 0) / 2
-    for (const t of parts) {
-      const at = spots[t]
-      if (at) {
-        const top = at[2] + at[3] / 2 - high / 2 + i * letters.high
-        g.drawImage(stock, at[0] * from, top * from, at[1] * from, high * from, x * k, (middle - (high * SIZE) / 2) * k, wide(t) * k, high * SIZE * k)
-      }
-      x += wide(t)
-    }
-  }
-  return {
-    map,
-    write(ms: readonly number[]) {
-      g.fillStyle = 'rgb(128, 0, 0)'
-      g.fillRect(0, 0, c.width, c.height)
-      languages.forEach((name, i) => {
-        line([name], i, NAME, 1.35)
-        line([...`${Math.round(ms[i])}`, ' ', 'ms'], i, TIME, 1.15)
-      })
-      map.needsUpdate = true
-    },
-  }
-}
-
 async function furnish(kit: Kit) {
   const { THREE } = kit
   const { picture } = reader(kit, 'race')
   const [sky, wheels, names, gauge, script, stock] = await Promise.all(['hall', 'hall-wheels', 'hall-names', 'hall-gauge', 'hall-script', 'letters'].map(picture))
-  const carved = carving(kit, stock.image as HTMLImageElement)
+  const carved = carving(kit, stock.image as HTMLImageElement, letters as unknown as Letters, 3 * FIELD, TALL)
   const fill = new THREE.Vector3()
   const full = new THREE.Vector3()
   const flare = new THREE.Vector3()
@@ -117,12 +80,12 @@ async function furnish(kit: Kit) {
     float along = (fract(field.x) - 0.5 - beside / ${APART}) * ${(APART / FIELD).toFixed(4)} + 0.5;
     if (column >= 0.0 && column < 3.0 && along > 0.0 && along < 1.0 && field.y > 0.0 && field.y < 1.0) {
       vec3 cut = textureGrad(carved, vec2((column + along) / 3.0, field.y), dx, dy).rgb;
-      vec3 ink = column < 1.0 ? colours[0] : column < 2.0 ? colours[1] : colours[2];
       float done = (column < 1.0 ? full.x : column < 2.0 ? full.y : full.z) * level;
       float burst = column < 1.0 ? flare.x : column < 2.0 ? flare.y : flare.z;
       // the name always shines, the time when it is known
       float lit = field.y > ${(1 - (NAME + TIME) / 2 / TALL - 0.02).toFixed(3)} ? 0.8 + 0.2 * done + 0.8 * burst : done + burst;
-      c = c * mix(1.0, cut.r * 1.992, 1.15) + ink * lit * (cut.b * cut.b * 1.9 + cut.b * 0.3 + cut.g * cut.g * 1.0);
+      vec3 ink = (column < 1.0 ? colours[0] : column < 2.0 ? colours[1] : colours[2]) * lit;
+      ${CUT}
     }
     // the mist lights up when a ring is full, and a wave runs out through it
     vec2 p = wall(-1.5) - vec2(0.0, ${HIGH});
@@ -176,7 +139,14 @@ async function furnish(kit: Kit) {
     else if ((over += step) > HOLD + DARK) clock = over = 0
     level.value = still ? 1 : 1 - Math.min(1, Math.max(0, over - HOLD) / DARK)
 
-    if (written !== ms) carved.write((written = ms))
+    if (written !== ms) {
+      written = ms
+      carved.clear()
+      languages.forEach((name, i) => {
+        carved.line([name], (i + 0.5) * FIELD, NAME, SIZE, 1.35, i)
+        carved.line([...`${Math.round(ms[i])}`, ' ', 'ms'], (i + 0.5) * FIELD, TIME, SIZE, 1.15, i)
+      })
+    }
     fans.forEach((w, i) => {
       const far = Math.min(1, clock / ms[i])
       w.since = far < 1 ? 0 : w.since + step

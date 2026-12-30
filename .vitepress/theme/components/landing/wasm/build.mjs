@@ -60,7 +60,7 @@ function type_byte(int32 $byte) : void { Visitor::$text->push($byte as uint8); }
 function add_stone(int32 $kind) : void { Visitor::$path[] = $kind; }
 `
 
-const moons = wrap(swap(sample('moons'), '[3, 5, 7]', '[$a, $b, $c]'), '$moons = [', 'run_moons(int32 $a, int32 $b, int32 $c)')
+const moon = wrap(swap(sample('moon'), '[3, 5, 7]', '[$a, $b, $c]'), '$shells = [', 'run_moon(int32 $a, int32 $b, int32 $c)')
 
 const relay = wrap(
   swap(
@@ -91,7 +91,7 @@ const slug = `${sample('slug')}
 function run_slug() : void { echo slug(Visitor::$text); }
 `
 
-const programs = { visitor, gate, energy, moons, relay, walk, slug }
+const programs = { visitor, gate, energy, moon, relay, walk, slug }
 
 const dir = mkdtempSync(join(tmpdir(), 'evening-'))
 try {

@@ -135,7 +135,17 @@ interface Studio {
   renderer: Three.WebGLRenderer
   merge: (list: Three.BufferGeometry[]) => Three.BufferGeometry
   /** Draws the scene, lets what is bright glow, and copies the picture. */
-  picture(scene: Three.Scene, eye: Three.PerspectiveCamera, canvas: HTMLCanvasElement, g: CanvasRenderingContext2D): void
+  picture(scene: Three.Scene, eye: Three.PerspectiveCamera, canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, apart: Apart): void
+}
+
+/** What is drawn into a picture of its own first, because it is too fast to be drawn as it is: see swept() in relic.ts. */
+export interface Apart {
+  /** Whether it is. What it takes is on three.js' layer 1 then. */
+  on: boolean
+  map: { value: Three.Texture | null }
+  /** How much of the map is used, and its size in pixels. */
+  share: { value: Three.Vector2 }
+  size: { value: Three.Vector2 }
 }
 
 let studio: Promise<Studio | null> | undefined
@@ -154,6 +164,8 @@ async function open(): Promise<Studio> {
   const target = (samples = 0) =>
     new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, depthBuffer: samples > 0 })
   const full = target(4)
+  // no smoothing: its alpha says what a pixel is a part of
+  const single = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter })
   const near = [target(), target()]
   const wide = [target(), target()]
 
@@ -202,7 +214,7 @@ async function open(): Promise<Studio> {
     THREE,
     renderer,
     merge: list => mergeGeometries(list)!,
-    picture(scene, eye, canvas, g) {
+    picture(scene, eye, canvas, g, apart) {
       const { width: w, height: h } = canvas
       const [nw, nh] = [Math.ceil(w / 4), Math.ceil(h / 4)]
       const [ww, wh] = [Math.ceil(w / 16), Math.ceil(h / 16)]
@@ -211,6 +223,19 @@ async function open(): Promise<Studio> {
       grow(full, w, h)
       near.forEach(t => grow(t, nw, nh))
       wide.forEach(t => grow(t, ww, wh))
+
+      if (apart.on) {
+        grow(single, w, h)
+        apart.map.value = single.texture
+        apart.share.value.set(w / single.width, h / single.height)
+        apart.size.value.set(single.width, single.height)
+        renderer.setRenderTarget(single)
+        renderer.setClearColor(0x000000, 0)
+        renderer.clear()
+        eye.layers.set(1)
+        renderer.render(scene, eye)
+        eye.layers.set(0)
+      }
 
       renderer.setRenderTarget(full)
       renderer.setClearColor(0x000000, 1)
@@ -249,12 +274,14 @@ export interface Kit {
   /** Throws it away with the scene. */
   keep<T extends { dispose(): void }>(thing: T): T
   merge: Studio['merge']
+  apart: Apart
 }
 
 function kitFor({ THREE, renderer, merge }: Studio, camera: ReturnType<typeof aim>) {
   const scene = new THREE.Scene()
   const garbage = new Set<{ dispose(): void }>()
-  const kit: Kit = { THREE, scene, merge, crop: new THREE.Vector4(0, 0, 1, 1), keep: thing => (garbage.add(thing), thing) }
+  const apart: Apart = { on: false, map: { value: null }, share: { value: new THREE.Vector2(1, 1) }, size: { value: new THREE.Vector2(1, 1) } }
+  const kit: Kit = { THREE, scene, merge, apart, crop: new THREE.Vector4(0, 0, 1, 1), keep: thing => (garbage.add(thing), thing) }
 
   // dust in the light
   const [mx, my, mz] = camera.middle
@@ -290,7 +317,7 @@ function kitFor({ THREE, renderer, merge }: Studio, camera: ReturnType<typeof ai
     drift(dt: number) {
       dust.rotation.y += dt * 0.012
     },
-    render: (picture: Studio['picture'], canvas: HTMLCanvasElement, g: CanvasRenderingContext2D) => picture(scene, eye, canvas, g),
+    render: (picture: Studio['picture'], canvas: HTMLCanvasElement, g: CanvasRenderingContext2D) => picture(scene, eye, canvas, g, apart),
     destroy() {
       for (const thing of garbage) thing.dispose()
       renderer.renderLists.dispose()

@@ -14,7 +14,7 @@ import { data as samples } from './samples.data'
 import EnergyScene from './scenes/EnergyScene.vue'
 import GateScene from './scenes/GateScene.vue'
 import LitCode from './scenes/LitCode.vue'
-import MoonsScene from './scenes/MoonsScene.vue'
+import MoonScene from './scenes/MoonScene.vue'
 import RaceScene from './scenes/RaceScene.vue'
 import RelayScene from './scenes/RelayScene.vue'
 import RingScene from './scenes/RingScene.vue'
@@ -31,9 +31,9 @@ const WINDOWS = 'irm https://raw.githubusercontent.com/echolang/echo/master/inst
 const language = [
   {
     title: 'A file is a program',
-    text: 'There is no `main` to write. Three moons take 3, 5 and 7 days for one turn. When do they all line up? Write the loop, run the file, and you know.',
-    sample: 'moons',
-    output: '$ echoc run moons.eco\nAll moons line up on day 105',
+    text: 'There is no `main` to write. A broken moon has three shells that take 3, 5 and 7 days for one turn. When do their gaps line up and let the light out? Write the loop, run the file, and you know.',
+    sample: 'moon',
+    output: '$ echoc run moon.eco\nAll gaps line up on day 105',
     link: '/guide/first-program',
     more: 'Your first program',
   },
@@ -147,7 +147,7 @@ const pieces = (text: string) => text.split('`')
 
 // samples a visitor can operate. A scene that has its own output replaces the recorded one
 const scenes: Record<string, Component> = {
-  moons: MoonsScene,
+  moon: MoonScene,
   relay: RelayScene,
   walk: WalkScene,
   gate: GateScene,
@@ -305,13 +305,7 @@ onBeforeUnmount(() => watcher?.disconnect())
         <div class="write">
           <h2 id="language">Things you can build with it.</h2>
         </div>
-        <div class="get">
-          <p class="lead">
-            Yes, it looks like PHP, and that's on purpose. Your PHP code won't run here, but you'll feel at home
-            quickly.
-            <a href="/guide/coming-from-php">Here is what changes</a>.
-          </p>
-        </div>
+        <div class="get" />
       </div>
 
       <div v-for="item in language" :key="item.sample" class="pair">

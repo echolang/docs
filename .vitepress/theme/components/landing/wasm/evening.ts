@@ -5,8 +5,8 @@ export interface Evening {
   gate(crew: number): string
   remaining(stored: number, used: number): number
   next(a: number): number
-  /** What moons.eco prints when its moons take so many days. */
-  moons(days: number[]): string
+  /** What moon.eco prints when its shells take so many days. */
+  moon(days: number[]): string
   /** What relay.eco prints for so many beams and these stones: 0 is a Square, 1 a Toll, 2 a Twin. */
   relay(beams: number, path: number[]): string
   walk(km: number, m: number): string
@@ -79,7 +79,7 @@ async function load(): Promise<Evening> {
 
   return {
     gate: crew => output(() => echo.run_gate(crew)),
-    moons: days => output(() => echo.run_moons(...days)),
+    moon: days => output(() => echo.run_moon(...days)),
     relay(beams, path) {
       echo.clear()
       for (const kind of path) echo.add_stone(kind)

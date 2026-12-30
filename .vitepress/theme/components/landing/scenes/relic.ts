@@ -71,6 +71,9 @@ export function reader({ THREE, keep }: Kit, folder: string) {
       g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(new Int16Array(data, 8, points * 3), v => v / 2000), 3))
       g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(data.slice(8 + points * 6, 8 + points * 10)), 2, true))
       g.setIndex(new THREE.BufferAttribute(new Uint16Array(data.slice(8 + points * 10, 8 + points * 10 + corners * 2)), 1))
+      // where a point is in the picture of its stone, and which one that is, for fine()
+      const more = data.slice(8 + points * 10 + corners * 2)
+      if (more.byteLength) g.setAttribute('stone', new THREE.BufferAttribute(new Uint16Array(more), 3, true))
       return g
     },
   }
@@ -150,6 +153,107 @@ export function plaque({ THREE, keep }: Kit, room: Room, em = 2, solid = false, 
     },
   }
 }
+
+/** What the light sheets are too coarse for, in turning(): `fine.x` for the stone and `fine.y` for its lights, as shares of
+ *  what the sheets say. `cut` has the first stone, and `crust` the other ones, `many` of them side by side: see fine() in
+ *  bake/relic_pack.py. */
+export const finer = (many: number) => `
+    vec2 fine = vec2(1.0);
+    {
+      vec2 left = vec2(stone_.x * 0.5, stone_.y);
+      vec2 a = vec2(texture2D(cut, left).r, texture2D(cut, left + vec2(0.5, 0.0)).r);
+      float which = floor(stone_.z * 5.0 + 0.5);
+      float b = textureGrad(crust, vec2((clamp(stone_.x, 0.002, 0.998) + max(which - 2.0, 0.0)) / ${many}.0, stone_.y), dFdx(stone_.xy) / vec2(${many}.0, 1.0), dFdy(stone_.xy) / vec2(${many}.0, 1.0)).r;
+      if (which > 1.5) fine = vec2(pow(b, 2.2) * 2.5, 1.0);
+      else if (which > 0.5) fine = pow(a, vec2(2.2)) * vec2(2.5, 5.0);
+    }`
+
+export interface Letters {
+  wide: number
+  high: number
+  spots: Record<string, number[]>
+}
+
+/** Words put together from letters that were cut into stone, seen from where they are: see bake/letters.py. Red says how
+ *  much darker the stone is there, green what the light in a letter throws on its walls, and blue is that light. The
+ *  sheet has one row of `letters` for every angle. */
+export function carving({ THREE, keep }: Kit, stock: HTMLImageElement, letters: Letters, wide: number, high: number, k = 140) {
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(wide * k), height: Math.round(high * k) })
+  const g = c.getContext('2d')!
+  const map = keep(new THREE.CanvasTexture(c))
+  map.colorSpace = THREE.NoColorSpace
+  map.anisotropy = 8
+  const from = stock.width / letters.wide
+  const width = (t: string, size: number) => (letters.spots[t]?.[1] ?? 0.3) * size
+  /** One letter, with its left edge at `x`. */
+  const put = (t: string, x: number, middle: number, size: number, tall: number, row = 0) => {
+    const at = letters.spots[t]
+    if (!at) return
+    const top = at[2] + at[3] / 2 - tall / 2 + row * letters.high
+    g.drawImage(stock, at[0] * from, top * from, at[1] * from, tall * from, x * k, (middle - (tall * size) / 2) * k, width(t, size) * k, tall * size * k)
+  }
+  return {
+    map,
+    clear() {
+      g.fillStyle = 'rgb(128, 0, 0)'
+      g.fillRect(0, 0, c.width, c.height)
+      map.needsUpdate = true
+    },
+    /** `x` is the middle of the line, and `middle` counts from the top. A part can have its own size, and sit lower. */
+    line(parts: (string | [text: string, size: number, lower: number])[], x: number, middle: number, size: number, tall: number, row = 0) {
+      const all = parts.map((p): [string, number, number] => (typeof p === 'string' ? [p, size, 0] : p))
+      x -= all.reduce((sum, [t, s]) => sum + width(t, s), 0) / 2
+      for (const [t, s, lower] of all) {
+        put(t, x, middle + lower, s, tall, row)
+        x += width(t, s)
+      }
+    },
+    width,
+    /** A drum with the ten numbers around it, behind a window in the stone. `at` is the number that shows, also between
+     *  two of them, and `blur` how many go by in one picture. */
+    drum(at: number, x: number, middle: number, size: number, wide: number, high: number, blur = 0) {
+      const tall = 1.5
+      const each = tall * size
+      const [left, top] = [(x - wide / 2) * k, (middle - high / 2) * k]
+      g.save()
+      g.beginPath()
+      g.rect(left, top, wide * k, high * k)
+      g.clip()
+      g.fillStyle = 'rgb(128, 0, 0)'
+      g.fillRect(left, top, wide * k, high * k)
+      const shots = blur > 0.12 ? 5 : 1
+      for (let shot = 0; shot < shots; shot++) {
+        g.globalAlpha = 1 / (shot + 1)
+        const now = at + (shots > 1 ? (shot / (shots - 1) - 0.5) * Math.min(blur, 1.2) : 0)
+        const first = Math.floor(now)
+        for (let i = first - 1; i <= first + 2; i++) {
+          const t = `${((i % 10) + 10) % 10}`
+          put(t, x - width(t, size) / 2, middle + (i - now) * each, size, tall)
+        }
+      }
+      g.globalAlpha = 1
+      // it curves away into the dark, above and below
+      g.globalCompositeOperation = 'multiply'
+      const round = g.createLinearGradient(0, top, 0, top + high * k)
+      for (const [t, v] of [[0, 10], [0.12, 70], [0.3, 175], [0.5, 200], [0.72, 175], [0.9, 80], [1, 30]]) round.addColorStop(t, `rgb(${v}, ${v}, ${v})`)
+      g.fillStyle = round
+      g.fillRect(left, top, wide * k, high * k)
+      const side = g.createLinearGradient(left, 0, left + wide * k, 0)
+      for (const [t, v] of [[0, 60], [0.09, 235], [0.95, 255], [1, 140]]) side.addColorStop(t, `rgb(${v}, ${v}, ${v})`)
+      g.fillStyle = side
+      g.fillRect(left, top, wide * k, high * k)
+      g.restore()
+      // the lower and the right edge of the window catch the sky
+      g.fillStyle = 'rgb(190, 0, 0)'
+      g.fillRect(left, top + high * k, wide * k, 2)
+      g.fillRect(left + wide * k, top, 2, high * k)
+      map.needsUpdate = true
+    },
+  }
+}
+
+/** What `cut`, a place in the picture of carving(), does to the stone `c` around it. */
+export const CUT = 'c = c * mix(1.0, cut.r * 1.992, 1.15) + ink * (cut.b * cut.b * 1.9 + cut.b * 0.3 + cut.g * cut.g);'
 
 /** What a baked camera sees, from its TURN, LOOK, SEEN and LOW: see relic.py. */
 export function seen(turn: number, [x, y]: [number, number], [wide, high]: [number, number], low: number, eye = 2.2): View {
@@ -297,6 +401,133 @@ export function shares(t: number, count: number) {
   return all
 }
 
+/** What a pixel in the picture for swept() is a part of, and how deep in the hall it is, as one number. */
+export const TAGGED = 'float tagged(float part, float deep) { return floor(part + 0.5) + 1.0 + clamp((deep + 16.0) / 17.0, 0.01, 0.99); }'
+
+/** Up to three rings that turn around one line into the picture, as they are while the shutter is open. They are drawn once,
+ *  and every pixel looks along the arcs that end in it. What turns around that line keeps its depth, so the arc is the true
+ *  one. A pixel asks for every ring apart, or a slow one would smear into a fast one. Part 3 is what stands still
+ *  between them, and nothing is further than `reach` from the middle. */
+export function swept({ THREE, scene, keep, apart }: Kit, eye: View, middle: Point, reach: number, uniforms: Uniforms, declare: string, seen: string) {
+  const { left, right, bottom, top } = eye.frame
+  const turn = (eye.turn * Math.PI) / 180
+  const f = (v: number) => v.toFixed(5)
+  /** How far each one turns while the shutter is open. */
+  const arcs = new THREE.Vector3()
+  /** Every picture looks at other moments, so the eye sees more of them. */
+  const moment = { value: 0 }
+  const sheet = new THREE.Mesh(
+    keep(new THREE.PlaneGeometry(2, 2)),
+    keep(
+      new THREE.ShaderMaterial({
+        vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `
+          #define TAKES 24
+          #define REACH ${f(reach)}
+          varying vec2 at;
+          uniform sampler2D map;
+          uniform vec2 share;
+          uniform vec2 size;
+          uniform vec3 arcs;
+          uniform float moment;
+          const vec2 low = vec2(${f(left)}, ${f(bottom)});
+          const vec2 span = vec2(${f(right - left)}, ${f(top - bottom)});
+          const vec3 side = vec3(${f(Math.cos(turn))}, 0.0, ${f(-Math.sin(turn))});
+          const vec3 back = vec3(${f(Math.sin(turn))}, 0.0, ${f(Math.cos(turn))});
+          const vec3 middle = vec3(${middle.map(f).join(', ')});
+          ${declare}
+          vec3 ray;
+          vec2 wall(float z) { return (cameraPosition + ray * ((z - cameraPosition.z) / ray.z)).xy - middle.xy; }
+          vec2 spot(vec2 p, float z) {
+            vec3 to = vec3(p + middle.xy, z) - cameraPosition;
+            return (vec2(dot(to, side), to.y) / -dot(to, back) - low) / span;
+          }
+          vec4 read(vec2 p) {
+            if (p.x < 0.0 || p.y < 0.0 || p.x >= 1.0 || p.y >= 1.0) return vec4(0.0);
+            return texelFetch(map, ivec2(p * share * size), 0);
+          }
+          vec2 rolled(vec2 p, float a) { return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); }
+          float deep(float tag) { return (fract(tag) * 17.0) - 16.0; }
+          float noise(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+          void main() {
+            vec2 s = low + at * span;
+            ray = side * s.x + vec3(0.0, s.y, 0.0) - back;
+            vec2 pixel = 1.0 / (share * size);
+            vec4 here = read(at);
+            int own = int(here.a) - 1;
+            float r = length(wall(middle.z));
+            if (own < 0 && r > REACH) discard;
+            // which rings are near, and how deep: what is found close by counts more than what is far
+            float deeps[3] = float[3](0.0, 0.0, 0.0);
+            bool can[3] = bool[3](own == 0, own == 1, own == 2);
+            float most = max(arcs.x, max(arcs.y, arcs.z));
+            float first = own >= 0 && own < 3 ? deep(here.a) : middle.z;
+            vec2 p = wall(first);
+            for (int i = 0; i < 8; i++) {
+              float far = i % 4 < 2 ? 1.0 : 0.4;
+              float way = i % 2 == 0 ? far : -far;
+              vec2 q = i < 4 ? rolled(p, way * most * 0.5) : p * (1.0 + way * 0.6 / max(length(p), 0.6));
+              float tag = read(spot(q, first)).a;
+              int what = int(tag) - 1;
+              if (what >= 0 && what < 3) { can[what] = true; deeps[what] = deep(tag); }
+            }
+            if (own >= 0 && own < 3) deeps[own] = first;
+            if (own < 0 && !can[0] && !can[1] && !can[2]) discard;
+            vec2 from[3] = vec2[3](wall(deeps[0]), wall(deeps[1]), wall(deeps[2]));
+            // its edge is smoothed, so the pixels beside it see it too
+            bool still_ = own == 3;
+            for (int i = 0; i < 4 && !still_; i++) still_ = int(read(at + (vec2(i / 2, i % 2) * 2.0 - 1.0) * pixel).a) == 4;
+            float early = fract(noise(gl_FragCoord.xy) + moment);
+            vec4 sum = vec4(0.0);
+            float total = 0.0;
+            for (int i = 0; i < TAKES; i++) {
+              float t = (float(i) + early) / float(TAKES) - 0.5;
+              // the edges that do not move are smoothed as well
+              vec2 off = (fract(vec2(0.7548777, 0.5698403) * (float(i) + early * 7.0)) - 0.5) * 1.8 * pixel;
+              vec4 best = vec4(0.0);
+              float nearest = -99.0;
+              float hidden = -99.0;
+              if (still_) {
+                vec4 c = read(at + off);
+                if (int(c.a) == 4) { best = vec4(c.rgb, 1.0); nearest = deep(c.a); }
+              }
+              for (int k = 0; k < 3; k++) {
+                if (!can[k]) continue;
+                vec4 c = read(spot(rolled(from[k], arcs[k] * t), deeps[k]) + off);
+                int what = int(c.a) - 1;
+                float z = deep(c.a);
+                if (what == k) {
+                  if (z > nearest) { best = vec4(c.rgb, 1.0); nearest = z; }
+                } else if (what >= 0 && z > deeps[k]) hidden = max(hidden, deeps[k]);
+              }
+              // something could be there that another one hides: this moment does not count
+              if (hidden > nearest) continue;
+              sum += best;
+              total += 1.0;
+            }
+            vec4 c = total > 0.0 ? sum / total : vec4(here.rgb, own >= 0 ? 1.0 : 0.0);
+            float seen = 1.0;
+            ${seen}
+            gl_FragColor = c * seen;
+          }`,
+        uniforms: { ...uniforms, map: apart.map, share: apart.share, size: apart.size, arcs: { value: arcs }, moment },
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+      }),
+    ),
+  )
+  sheet.frustumCulled = false
+  sheet.renderOrder = -3
+  sheet.visible = false
+  scene.add(sheet)
+  sheet.onBeforeRender = () => void (moment.value = (moment.value + 0.618034) % 1)
+  return { sheet, arcs }
+}
+
 export interface Part {
   /** A point it turns around, and the way of its axis. */
   pivot: Point
@@ -305,8 +536,8 @@ export interface Part {
 
 /** Stone whose parts turn, each around its own axis: see bake/turning.py. The sky's light on it was taken in up to six
  *  positions. `origin` is what its mesh is measured from.
- *  `add` adds to `c`, as in boulder(); `part` is the part's number, and `own` the light it has itself. */
-export async function turning(kit: Kit, folder: string, name: string, origin: Point, parts: Part[], shots: number, most: Point, uniforms: Uniforms, declare: string, add: string) {
+ *  `rows` is how much of the sheet each part has. `add` adds to `c`, as in boulder(); `part` is the part's number, and `own` the light it has itself. */
+export async function turning(kit: Kit, folder: string, name: string, origin: Point, parts: Part[], shots: number, most: Point, uniforms: Uniforms, declare: string, add: string, rows = parts.map(() => 1 / parts.length)) {
   const { THREE, scene, keep } = kit
   const { picture, mesh } = reader(kit, folder)
   const [shape, ...sheets] = await Promise.all([mesh(name), ...[name, `${name}-light`, `${name}-day0`, ...(shots > 3 ? [`${name}-day1`] : [])].map(picture)])
@@ -315,6 +546,8 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
   const early = parts.map(() => new THREE.Vector3())
   const late = parts.map(() => new THREE.Vector3())
   const smear = parts.map(() => 0)
+  const moved = parts.map(() => new THREE.Vector3())
+  const apart = { value: 0 }
   const mine = new THREE.Mesh(
     shape,
     keep(
@@ -327,14 +560,19 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
           varying vec3 early_;
           varying vec3 late_;
           varying float smear_;
+          varying float deep_;
+          attribute vec3 stone;
+          varying vec3 stone_;
           uniform vec4 turns[${n}];
           uniform vec3 pivots[${n}];
           uniform vec3 early[${n}];
           uniform vec3 late[${n}];
           uniform float smear[${n}];
+          uniform vec3 moved[${n}];
           void main() {
             at = uv;
-            int i = int(clamp(floor((1.0 - uv.y) * ${n}.0), 0.0, ${n - 1}.0));
+            stone_ = stone;
+            int i = ${rows.slice(0, -1).map((_, i) => `uv.y > ${(1 - rows.slice(0, i + 1).reduce((a, b) => a + b)).toFixed(4)} ? ${i} : `).join('')}${n - 1};
             part_ = float(i);
             early_ = early[i];
             late_ = late[i];
@@ -343,7 +581,8 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
             float a = turns[i].w;
             vec3 p = position + vec3(${origin.map(v => v.toFixed(3)).join(', ')}) - pivots[i];
             place = p;
-            p = p * cos(a) + cross(axis, p) * sin(a) + axis * dot(axis, p) * (1.0 - cos(a)) + pivots[i];
+            p = p * cos(a) + cross(axis, p) * sin(a) + axis * dot(axis, p) * (1.0 - cos(a)) + pivots[i] + moved[i];
+            deep_ = p.z;
             gl_Position = screen = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }`,
         fragmentShader: `
@@ -351,9 +590,13 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
           varying vec3 place;
           varying vec4 screen;
           varying float part_;
+          varying float deep_;
+          uniform float apart;
+          ${TAGGED}
           varying vec3 early_;
           varying vec3 late_;
           varying float smear_;
+          varying vec3 stone_;
           uniform sampler2D tint;
           uniform sampler2D lights;
           uniform sampler2D day0;
@@ -368,8 +611,8 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
             vec3 c = day;
             float seen = 1.0;
             ${add}
-            if (seen < 0.02) discard;
-            gl_FragColor = vec4(c, seen);
+            if (seen < 0.02 && apart < 0.5) discard;
+            gl_FragColor = vec4(c, apart > 0.5 ? tagged(part_, deep_) : seen);
           }`,
         uniforms: {
           ...uniforms,
@@ -382,6 +625,8 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
           early: { value: early },
           late: { value: late },
           smear: { value: smear },
+          moved: { value: moved },
+          apart,
         },
         transparent: true,
         side: THREE.DoubleSide,
@@ -401,6 +646,14 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
       late[i].set(light[3] ?? 0, light[4] ?? 0, light[5] ?? 0)
       smear[i] = blur
     },
+    /** Whether it goes into the picture for swept(). */
+    apart(yes: boolean) {
+      apart.value = yes ? 1 : 0
+      mine.layers.set(yes ? 1 : 0)
+      mine.material.blending = yes ? THREE.NoBlending : THREE.NormalBlending
+    },
+    /** Moves a part away from where it was. */
+    move: (i: number, x: number, y: number) => void moved[i].set(x, y, 0),
   }
 }
 
