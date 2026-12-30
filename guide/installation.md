@@ -133,6 +133,19 @@ client at it, or install the [VS Code extension](https://github.com/echolang/ech
 Setting your editor to treat `.eco` as PHP still works if you only want colour. The official grammar is
 derived from the compiler's own token list, so `mv`, `guard` and `:$` colour as themselves.
 
+## Coding agents
+
+An agent that has never seen Echo guesses, and most of its guesses don't compile. The
+[Echo skill](https://github.com/echolang/skill) teaches it the rules, the traps that compile and still do the
+wrong thing, and gives it these docs to search offline:
+
+```bash
+npx skills add echolang/skill
+```
+
+Add `-g` to have it in every project. It works with Claude Code, Codex, Cursor and others. The README has the
+other ways to install it.
+
 ## Next
 
 [Write your first program.](/guide/first-program)

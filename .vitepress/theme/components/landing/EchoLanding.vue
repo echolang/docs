@@ -219,15 +219,34 @@ onBeforeUnmount(() => watcher?.disconnect())
   <div class="landing">
     <LandingHero :command="command" />
 
-    <section class="pair ship" aria-labelledby="ship">
-      <div class="write">
-        <h2 id="ship">One command to try it, one to ship it.</h2>
-        <p class="line"><code>echoc run hello.eco</code></p>
-        <p class="line"><code>echoc build -o hello hello.eco</code></p>
+    <section aria-labelledby="ship">
+      <div class="pair ship">
+        <div class="write">
+          <h2 id="ship">One command to try it, one to ship it.</h2>
+          <p class="line"><code>echoc run hello.eco</code></p>
+          <p class="line"><code>echoc build -o hello hello.eco</code></p>
+        </div>
+        <div class="get">
+          <p class="line">Compiles and starts your program in one go. You'll use this one all day.</p>
+          <p class="line">Gives you one optimized file. Copy it to the server and start it. The server doesn't need Echo installed.</p>
+        </div>
       </div>
-      <div class="get">
-        <p class="line">Compiles and starts your program in one go. You'll use this one all day.</p>
-        <p class="line">Gives you one optimized file. Copy it to the server and start it. The server doesn't need Echo installed.</p>
+
+      <div class="pair agent">
+        <div class="write">
+          <h3>And one for your coding agent.</h3>
+          <InstallCommand command="npx skills add echolang/skill" quiet />
+          <p>Teaches Claude Code, Codex, Cursor and others to write Echo.</p>
+          <p><a class="go" href="https://github.com/echolang/skill" target="_blank" rel="noreferrer">The skill on GitHub</a></p>
+        </div>
+        <div class="get">
+          <p>Echo is young, so your agent hasn't read much of it. Without the skill it guesses, and most of its guesses don't compile. The skill gives it:</p>
+          <ul class="brings">
+            <li>The rules of the language and the house style</li>
+            <li>The traps that compile and still do the wrong thing</li>
+            <li>The full docs, searchable offline</li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -728,6 +747,44 @@ p + .eco-output {
   justify-content: flex-end;
 }
 
+.agent > .write > h3 {
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.agent > .write > .box {
+  margin-top: 1.75rem;
+}
+
+/* the whole command fits on a phone */
+@media (max-width: 420px) {
+  .agent > .write > .box {
+    padding-left: 0.625rem;
+    gap: 0.375rem;
+  }
+
+  .agent > .write > .box :deep(code) {
+    font-size: 0.75rem;
+  }
+}
+
+.brings {
+  max-width: 33em;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brings li {
+  margin: 0;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--eco-line);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--eco-text);
+}
+
 /* ------------------------------------------------------------------- showcase */
 
 .film {
@@ -942,7 +999,7 @@ figcaption {
   }
 
   /* each command is followed by what it does */
-  .landing > .ship {
+  section > .ship {
     padding: 4.5rem var(--land-edge);
   }
 
@@ -978,6 +1035,10 @@ figcaption {
 
   .ship h2 {
     margin-bottom: 1.5rem;
+  }
+
+  section > .ship + .agent > .write {
+    padding-top: 0;
   }
 
   .foot > .write,
