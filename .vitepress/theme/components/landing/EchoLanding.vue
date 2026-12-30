@@ -11,6 +11,7 @@ import InstallCommand from './InstallCommand.vue'
 import LandingHero from './LandingHero.vue'
 import PauseButton from './PauseButton.vue'
 import { data as samples } from './samples.data'
+import ApiScene from './scenes/ApiScene.vue'
 import EnergyScene from './scenes/EnergyScene.vue'
 import GateScene from './scenes/GateScene.vue'
 import LitCode from './scenes/LitCode.vue'
@@ -41,7 +42,7 @@ const language = [
     title: 'An API with a database',
     text: 'One route that looks up in SQLite how far away a gate is. A gate that is not on the map gets a 404.',
     sample: 'api',
-    output: '$ curl localhost:8080/distance/orion\n{"distance": 1344}',
+    output: '$ curl localhost:8080/distance/orion\n{"light_years": 1267}',
     link: '/projects/packages',
     more: 'Packages',
   },
@@ -148,6 +149,7 @@ const pieces = (text: string) => text.split('`')
 // samples a visitor can operate. A scene that has its own output replaces the recorded one
 const scenes: Record<string, Component> = {
   moon: MoonScene,
+  api: ApiScene,
   relay: RelayScene,
   walk: WalkScene,
   gate: GateScene,
@@ -226,55 +228,6 @@ onBeforeUnmount(() => watcher?.disconnect())
       <div class="get">
         <p class="line">Compiles and starts your program in one go. You'll use this one all day.</p>
         <p class="line">Gives you one optimized file. Copy it to the server and start it. The server doesn't need Echo installed.</p>
-      </div>
-    </section>
-
-    <section class="show" aria-labelledby="show">
-      <div ref="film" class="film">
-        <video
-          v-for="clip in clips"
-          :key="clip.file"
-          :src="`/landing/${clip.file}.mp4`"
-          :poster="`/landing/${clip.file}.jpg`"
-          width="1440"
-          height="600"
-          muted
-          loop
-          playsinline
-          preload="none"
-          :aria-label="`Room & Vine: ${clip.label}`"
-        />
-        <PauseButton class="film-stop" :paused="stopped" what="the game footage" @toggle="toggleFilm" />
-      </div>
-
-      <div class="pair">
-        <div class="write">
-          <h2 id="show">This is Echo too.</h2>
-        </div>
-        <div class="get">
-          <p class="lead"><strong>Room &amp; Vine</strong> is a game about running an estate in Tuscany. It is written in Echo.</p>
-        </div>
-      </div>
-
-      <div class="pair sediment">
-        <div class="write">
-          <h3>And so is a log server.</h3>
-          <p>
-            sediment took 1.48 GiB of real error logs and stored them in <strong>5.8 MiB</strong>. You can still
-            search every line of it.
-          </p>
-          <p><a class="go" href="https://github.com/ClanCats/sediment" target="_blank" rel="noreferrer">sediment on GitHub</a></p>
-        </div>
-        <figure class="get">
-          <img
-            src="/landing/sediment.webp"
-            width="2000"
-            height="700"
-            loading="lazy"
-            alt="sediment's web interface, showing the eight log lines of one order: priced, declined, retried and confirmed"
-          />
-          <figcaption>One order, found by its number. The shop is made up.</figcaption>
-        </figure>
       </div>
     </section>
 
@@ -442,6 +395,55 @@ onBeforeUnmount(() => watcher?.disconnect())
         />
           <p><a class="go" href="/memory/ownership">Ownership and moving</a></p>
         </div>
+      </div>
+    </section>
+
+    <section class="show" aria-labelledby="show">
+      <div ref="film" class="film">
+        <video
+          v-for="clip in clips"
+          :key="clip.file"
+          :src="`/landing/${clip.file}.mp4`"
+          :poster="`/landing/${clip.file}.jpg`"
+          width="1440"
+          height="600"
+          muted
+          loop
+          playsinline
+          preload="none"
+          :aria-label="`Room & Vine: ${clip.label}`"
+        />
+        <PauseButton class="film-stop" :paused="stopped" what="the game footage" @toggle="toggleFilm" />
+      </div>
+
+      <div class="pair">
+        <div class="write">
+          <h2 id="show">This is Echo too.</h2>
+        </div>
+        <div class="get">
+          <p class="lead"><strong>Room &amp; Vine</strong> is a game about running an estate in Tuscany. It is written in Echo.</p>
+        </div>
+      </div>
+
+      <div class="pair sediment">
+        <div class="write">
+          <h3>And so is a log server.</h3>
+          <p>
+            sediment took 1.48 GiB of real error logs and stored them in <strong>5.8 MiB</strong>. You can still
+            search every line of it.
+          </p>
+          <p><a class="go" href="https://github.com/ClanCats/sediment" target="_blank" rel="noreferrer">sediment on GitHub</a></p>
+        </div>
+        <figure class="get">
+          <img
+            src="/landing/sediment.webp"
+            width="2000"
+            height="700"
+            loading="lazy"
+            alt="sediment's web interface, showing the eight log lines of one order: priced, declined, retried and confirmed"
+          />
+          <figcaption>One order, found by its number. The shop is made up.</figcaption>
+        </figure>
       </div>
     </section>
 

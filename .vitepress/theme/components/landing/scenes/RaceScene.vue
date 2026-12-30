@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { languages, rows } from '../bench'
 import { ease, mountHall, type Hall, type Kit, type Point } from './hall'
 import letters from './letters.json'
-import { carving, COLD, CUT, landscape, type Letters, PALE, reader, SCRIPT, seen, shares, turning } from './relic'
+import { carving, COLD, CUT, landscape, type Letters, PALE, reader, SCRIPT, seen, shares, swept, turning } from './relic'
 
 /** Seconds the slowest of the three takes on the page, how long all of them stay lit, and how long they go dark. */
 const [SHOWN, HOLD, DARK] = [4.5, 2.2, 0.7]
@@ -15,6 +15,8 @@ const LIGHTS: Point[] = [COLD, PALE, PALE]
 const POWER = [1, 0.62, 0.62]
 /** See bake/race.py. */
 const [APART, HIGH, STROKES, SHOTS] = [11.1, 8.7, 60, 6]
+/** No fan reaches further than this from its middle. */
+const REACH = 4.35
 const EYE = seen(2, [0, 0], [34.2, 20.0], 0.17)
 
 /** The smooth panel at the foot of each rock: its width, its lower edge and its height, and how far beside the middle it is. */
@@ -124,6 +126,14 @@ async function furnish(kit: Kit) {
     c += own.g * ${SCRIPT} * (0.07 + 0.5 * hit);`,
   )
 
+  const sweep = swept(kit, EYE, spots, REACH, { script: mask }, 'uniform sampler2D script;', 'seen = smoothstep(0.3, 0.7, texture2D(script, at).g);')
+  /** Whether they are drawn as they are while the shutter is open. When they stand still they are sharp. */
+  const smear = (on: boolean) => {
+    if (on === kit.apart.on) return
+    kit.apart.on = sweep.sheet.visible = on
+    machine.apart(on)
+  }
+
   const fans = languages.map((_, i) => ({ on: 0, since: 9, angle: i * 0.7, speed: 0 }))
   let written: readonly number[] = []
 
@@ -134,7 +144,10 @@ async function furnish(kit: Kit) {
     // the first call only puts everything in its place
     const step = dt < 1 ? dt : 0
     if (still) clock = end
-    else if (!playing.value) return false
+    else if (!playing.value) {
+      smear(false)
+      return false
+    }
     else if (clock < end) clock = Math.min(end, clock + (step * 1000) / slower.value)
     else if ((over += step) > HOLD + DARK) clock = over = 0
     level.value = still ? 1 : 1 - Math.min(1, Math.max(0, over - HOLD) / DARK)
@@ -159,8 +172,11 @@ async function furnish(kit: Kit) {
       const goal = (TURNS * 1000) / (ms[i] * slower.value)
       w.speed = w.speed ? ease(w.speed, goal, step, 3) : goal
       w.angle = (w.angle + w.speed * step) % 1
-      machine.turn(i, -w.angle * Math.PI * 2, shares(-w.angle * SHOTS, SHOTS), Math.min(1.5, w.speed))
+      machine.turn(i, -w.angle * Math.PI * 2, shares(-w.angle * SHOTS, SHOTS))
+      // the shutter is open for half of the time
+      sweep.arcs.setComponent(i, w.speed * step * Math.PI)
     })
+    smear(!still && step > 0)
     return !still
   }
 }

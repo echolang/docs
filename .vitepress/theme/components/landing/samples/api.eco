@@ -9,7 +9,7 @@ $app->get('/distance/{gate}', function(Request $req) : Response {
     guard $query->step();
 
     $distance = guard $query->int(0) else { return .notFound(); }
-    return Response(json: "\{\"distance\": {$distance}}");
+    return Response(json: "\{\"light_years\": {$distance}}");
 });
 
 guard $app->listen('127.0.0.1', 8080);

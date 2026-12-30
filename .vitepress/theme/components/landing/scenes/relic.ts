@@ -404,11 +404,11 @@ export function shares(t: number, count: number) {
 /** What a pixel in the picture for swept() is a part of, and how deep in the hall it is, as one number. */
 export const TAGGED = 'float tagged(float part, float deep) { return floor(part + 0.5) + 1.0 + clamp((deep + 16.0) / 17.0, 0.01, 0.99); }'
 
-/** Up to three rings that turn around one line into the picture, as they are while the shutter is open. They are drawn once,
- *  and every pixel looks along the arcs that end in it. What turns around that line keeps its depth, so the arc is the true
+/** Up to three rings that turn around lines into the picture, as they are while the shutter is open. They are drawn once,
+ *  and every pixel looks along the arcs that end in it. What turns around such a line keeps its depth, so the arc is the true
  *  one. A pixel asks for every ring apart, or a slow one would smear into a fast one. Part 3 is what stands still
- *  between them, and nothing is further than `reach` from the middle. */
-export function swept({ THREE, scene, keep, apart }: Kit, eye: View, middle: Point, reach: number, uniforms: Uniforms, declare: string, seen: string) {
+ *  between them, and nothing is further than `reach` from its middle. `middles` has one for all of them, or one for each. */
+export function swept({ THREE, scene, keep, apart }: Kit, eye: View, middles: Point[], reach: number, uniforms: Uniforms, declare: string, seen: string) {
   const { left, right, bottom, top } = eye.frame
   const turn = (eye.turn * Math.PI) / 180
   const f = (v: number) => v.toFixed(5)
@@ -434,7 +434,9 @@ export function swept({ THREE, scene, keep, apart }: Kit, eye: View, middle: Poi
           const vec2 span = vec2(${f(right - left)}, ${f(top - bottom)});
           const vec3 side = vec3(${f(Math.cos(turn))}, 0.0, ${f(-Math.sin(turn))});
           const vec3 back = vec3(${f(Math.sin(turn))}, 0.0, ${f(Math.cos(turn))});
-          const vec3 middle = vec3(${middle.map(f).join(', ')});
+          const vec3 middles[${middles.length}] = vec3[${middles.length}](${middles.map(m => `vec3(${m.map(f).join(', ')})`).join(', ')});
+          // the one that is nearest to this pixel
+          vec3 middle = middles[0];
           ${declare}
           vec3 ray;
           vec2 wall(float z) { return (cameraPosition + ray * ((z - cameraPosition.z) / ray.z)).xy - middle.xy; }
@@ -452,6 +454,7 @@ export function swept({ THREE, scene, keep, apart }: Kit, eye: View, middle: Poi
           void main() {
             vec2 s = low + at * span;
             ray = side * s.x + vec3(0.0, s.y, 0.0) - back;
+            for (int i = 1; i < ${middles.length}; i++) if (length(wall(middles[i].z) + middle.xy - middles[i].xy) < length(wall(middle.z))) middle = middles[i];
             vec2 pixel = 1.0 / (share * size);
             vec4 here = read(at);
             int own = int(here.a) - 1;
@@ -545,7 +548,6 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
   const turns = parts.map(({ axis }) => new THREE.Vector4(...new THREE.Vector3(...axis).normalize().toArray(), 0))
   const early = parts.map(() => new THREE.Vector3())
   const late = parts.map(() => new THREE.Vector3())
-  const smear = parts.map(() => 0)
   const moved = parts.map(() => new THREE.Vector3())
   const apart = { value: 0 }
   const mine = new THREE.Mesh(
@@ -559,15 +561,14 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
           varying float part_;
           varying vec3 early_;
           varying vec3 late_;
-          varying float smear_;
           varying float deep_;
+          varying vec3 here;
           attribute vec3 stone;
           varying vec3 stone_;
           uniform vec4 turns[${n}];
           uniform vec3 pivots[${n}];
           uniform vec3 early[${n}];
           uniform vec3 late[${n}];
-          uniform float smear[${n}];
           uniform vec3 moved[${n}];
           void main() {
             at = uv;
@@ -576,12 +577,12 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
             part_ = float(i);
             early_ = early[i];
             late_ = late[i];
-            smear_ = smear[i];
             vec3 axis = turns[i].xyz;
             float a = turns[i].w;
             vec3 p = position + vec3(${origin.map(v => v.toFixed(3)).join(', ')}) - pivots[i];
             place = p;
             p = p * cos(a) + cross(axis, p) * sin(a) + axis * dot(axis, p) * (1.0 - cos(a)) + pivots[i] + moved[i];
+            here = p;
             deep_ = p.z;
             gl_Position = screen = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }`,
@@ -591,11 +592,11 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
           varying vec4 screen;
           varying float part_;
           varying float deep_;
+          varying vec3 here;
           uniform float apart;
           ${TAGGED}
           varying vec3 early_;
           varying vec3 late_;
-          varying float smear_;
           varying vec3 stone_;
           uniform sampler2D tint;
           uniform sampler2D lights;
@@ -605,9 +606,9 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
           ${declare}
           void main() {
             int part = int(part_ + 0.5);
-            float much = dot(light(texture2D(day0, at, smear_).rgb, vec3(1.5)), early_)${shots > 3 ? ' + dot(light(texture2D(day1, at, smear_).rgb, vec3(1.5)), late_)' : ''};
+            float much = dot(light(texture2D(day0, at).rgb, vec3(1.5)), early_)${shots > 3 ? ' + dot(light(texture2D(day1, at).rgb, vec3(1.5)), late_)' : ''};
             vec3 day = light(texture2D(tint, at).rgb, vec3(2.6)) * max(much, 0.0);
-            vec3 own = light(texture2D(lights, at, smear_).rgb, vec3(${most.map(m => m.toFixed(2)).join(', ')}));
+            vec3 own = light(texture2D(lights, at).rgb, vec3(${most.map(m => m.toFixed(2)).join(', ')}));
             vec3 c = day;
             float seen = 1.0;
             ${add}
@@ -624,7 +625,6 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
           pivots: { value: parts.map(({ pivot }) => new THREE.Vector3(...pivot)) },
           early: { value: early },
           late: { value: late },
-          smear: { value: smear },
           moved: { value: moved },
           apart,
         },
@@ -639,12 +639,11 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
   scene.add(mine)
   return {
     mesh: mine,
-    /** Turns a part. `light` is how much it has of every position, and `blur` smears what is on it, for when it is fast. */
-    turn(i: number, angle: number, light: number[], blur = 0) {
+    /** Turns a part. `light` is how much it has of every position. */
+    turn(i: number, angle: number, light: number[]) {
       turns[i].w = angle
       early[i].set(light[0], light[1] ?? 0, light[2] ?? 0)
       late[i].set(light[3] ?? 0, light[4] ?? 0, light[5] ?? 0)
-      smear[i] = blur
     },
     /** Whether it goes into the picture for swept(). */
     apart(yes: boolean) {
@@ -653,7 +652,7 @@ export async function turning(kit: Kit, folder: string, name: string, origin: Po
       mine.material.blending = yes ? THREE.NoBlending : THREE.NormalBlending
     },
     /** Moves a part away from where it was. */
-    move: (i: number, x: number, y: number) => void moved[i].set(x, y, 0),
+    move: (i: number, x: number, y: number, z = 0) => void moved[i].set(x, y, z),
   }
 }
 

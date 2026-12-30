@@ -119,7 +119,7 @@ async function furnish(kit: Kit) {
     ROWS,
   )
 
-  const sweep = swept(kit, EYE, MIDDLE, 13.5, { script: mask }, 'uniform sampler2D script;', 'seen = smoothstep(0.3, 0.7, texture2D(script, at).g);')
+  const sweep = swept(kit, EYE, [MIDDLE], 13.5, { script: mask }, 'uniform sampler2D script;', 'seen = smoothstep(0.3, 0.7, texture2D(script, at).g);')
 
   // the core itself
   const sun = new THREE.Mesh(
